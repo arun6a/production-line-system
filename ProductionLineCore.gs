@@ -29,7 +29,8 @@ const SHEET_IDS = {
   assembly:  '1vYAuJxLY3DXoTf_5Pbvin1zwA6L8N4pNOhy180ag4p0',
   dispatch:  '15Kj3Dw073HjuK54uYOEq4kn-04SeSOUqHydgZetDphI',
   stock:     '1nsLwfGbA_rVtdZxn9fSzW9_2o9JAT0OGVWwrO-vv2sQ',
-  registry:  '1nsLwfGbA_rVtdZxn9fSzW9_2o9JAT0OGVWwrO-vv2sQ'  // same as stock, different tab
+  registry:  '1nsLwfGbA_rVtdZxn9fSzW9_2o9JAT0OGVWwrO-vv2sQ',  // same as stock, different tab
+  workerRegistry: '1nsLwfGbA_rVtdZxn9fSzW9_2o9JAT0OGVWwrO-vv2sQ'  // WorkerRegistry in same stock sheet
 };
 
 // Tab names inside each spreadsheet
@@ -38,7 +39,8 @@ const SHEET_NAMES = {
   assembly:  'Sheet1',
   dispatch:  'Sheet1',
   stock:     'Sheet1',
-  registry:  'MachineRegistry'  // new tab to create in the stock spreadsheet
+  registry:  'MachineRegistry',
+  workerRegistry: 'WorkerRegistry'  // new tab for worker list
 };
 
 // ==================== JUNK COLUMN SKIP LOGIC ====================
@@ -48,7 +50,8 @@ const SHEET_NAMES = {
 const JUNK_SKIP_EXACT = ['id', 's.no', 'sno', 'no', '#'];
 const JUNK_SKIP_SUBSTRINGS = ['date', 'time', 'shift', 'operator', 'status',
                               'remark', 'note', 'total', 'count', 'day',
-                              'name', 'model', 'serial', 'input', 'scan'];
+                              'name', 'model', 'serial', 'input', 'scan',
+                              'worker'];  // 'worker' added so Worker column is skipped by reverse-lookup
 
 function isJunkColumn(header) {
   if (!header) return true;
@@ -65,6 +68,8 @@ function doGet(e) {
   switch (action) {
     case 'readmachines':
       return readMachines();
+    case 'getworkers':
+      return getWorkers();
     default:
       return jsonResponse({ status: 'error', message: 'Unknown GET action: ' + action });
   }
@@ -97,6 +102,8 @@ function doPost(e) {
       return logDispatchScan(bodyData);
     case 'manualstockentry':
       return manualStockEntry(bodyData);
+    case 'addworker':
+      return addWorker(bodyData);
     case 'addmachine':
       return addMachine(bodyData);
     case 'readmachines':
@@ -392,12 +399,24 @@ function logWiringScan(data) {
       return textResponse('Error: Invalid Machine Type: ' + data.machineType);
     }
 
-    // Build row: [date, "", "", ...] with serial at colIndex-1
-    const lastCol = sheet.getLastColumn();
+    // Find or create Worker column
+    let workerColIndex = findColumnByHeader(sheet, 'Worker');
+    if (workerColIndex === -1) {
+      // Worker column doesn't exist — create it at the end
+      const currentLastCol = sheet.getLastColumn();
+      sheet.getRange(1, currentLastCol + 1).setValue('Worker');
+      workerColIndex = currentLastCol + 1;
+      // Clear cache so next call sees the new column
+      delete _sheetCache['wiring'];
+    }
+
+    // Build row: [date, "", "", ...] with serial at colIndex-1 and worker at workerColIndex-1
+    const lastCol = Math.max(sheet.getLastColumn(), workerColIndex);
     const dateVal = data.date || new Date().toISOString().split('T')[0];
     const rowValues = new Array(lastCol).fill("");
     rowValues[0] = dateVal;
     rowValues[colIndex - 1] = data.serial;
+    rowValues[workerColIndex - 1] = data.workerName || '';
     sheet.appendRow(rowValues);
 
     // Update stock internally (no HTTP call needed since we're consolidated)
@@ -411,6 +430,95 @@ function logWiringScan(data) {
     lock.releaseLock();
     return textResponse('Error: ' + err.toString());
   }
+}
+
+// ==================== WORKER REGISTRY ====================
+
+/**
+ * getWorkers() — GET endpoint
+ * Returns JSON list of active workers from WorkerRegistry sheet.
+ * Response: { workers: [{id, name, addedDate}, ...] }
+ */
+function getWorkers() {
+  try {
+    const sheet = getSheet('workerRegistry');
+    if (!sheet) return jsonResponse({ workers: [] });
+    const data = sheet.getDataRange().getValues();
+    if (data.length < 2) return jsonResponse({ workers: [] });
+    const workers = [];
+    for (let i = 1; i < data.length; i++) {
+      if (data[i][1] && (data[i][3] || 'active') === 'active') {
+        workers.push({
+          id: data[i][0],
+          name: data[i][1],
+          addedDate: data[i][2] ? formatDate(data[i][2]) : ''
+        });
+      }
+    }
+    return jsonResponse({ workers: workers });
+  } catch (e) {
+    return jsonResponse({ workers: [], error: e.toString() });
+  }
+}
+
+/**
+ * addWorker() — POST endpoint
+ * Body: { workerName }
+ * Adds a new worker to WorkerRegistry. Returns success/error JSON.
+ */
+function addWorker(data) {
+  try {
+    if (!data.workerName) return jsonResponse({ status: 'error', message: 'Missing workerName' });
+    const sheet = getSheet('workerRegistry');
+    if (!sheet) return jsonResponse({ status: 'error', message: 'WorkerRegistry sheet not found. Run setupWorkerRegistry() first.' });
+    
+    // Check if already exists (case-insensitive)
+    const existing = sheet.getDataRange().getValues();
+    for (let i = 1; i < existing.length; i++) {
+      if (existing[i][1] && existing[i][1].toString().toLowerCase() === data.workerName.toString().toLowerCase()) {
+        return jsonResponse({ status: 'error', message: 'Worker already exists' });
+      }
+    }
+    
+    const nextId = existing.length; // simple incremental ID
+    sheet.appendRow([
+      nextId,
+      data.workerName,
+      new Date(),
+      'active'
+    ]);
+    return jsonResponse({ status: 'success', workerName: data.workerName, workerId: nextId });
+  } catch (e) {
+    return jsonResponse({ status: 'error', message: e.toString() });
+  }
+}
+
+/**
+ * setupWorkerRegistry() — one-time setup function
+ * Creates the WorkerRegistry sheet tab in the stock spreadsheet.
+ * Run this once from the Apps Script editor function dropdown.
+ */
+function setupWorkerRegistry() {
+  const ss = SpreadsheetApp.openById(SHEET_IDS.workerRegistry);
+  let sheet = ss.getSheetByName(SHEET_NAMES.workerRegistry);
+  
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_NAMES.workerRegistry);
+  } else {
+    sheet.clearContents();
+  }
+  
+  const headers = ['worker_id', 'worker_name', 'added_date', 'status'];
+  sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+  sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+  sheet.setFrozenRows(1);
+  
+  for (let i = 1; i <= headers.length; i++) {
+    sheet.autoResizeColumn(i);
+  }
+  
+  Logger.log('WorkerRegistry sheet created at: ' + ss.getUrl());
+  Logger.log('Add workers via the app, or via POST ?action=addworker');
 }
 
 /**

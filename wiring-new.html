@@ -1554,12 +1554,19 @@ function isKnownSerial(serial) {
       machineCols[idx] = h;
     });
     
+    // Find Worker column index
+    let workerColIdx = -1;
+    rawHeaders.forEach((h, idx) => {
+      if (h && h.toString().toLowerCase().trim() === 'worker') workerColIdx = idx;
+    });
+    
     for (let i=1;i<rows.length;i++) {
       const cells=rows[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.replace(/"/g, '').trim());
       const dateStr=cells[0]||'';
+      const workerName = workerColIdx >= 0 ? (cells[workerColIdx]||'').trim() : '';
       for (const [idx, name] of Object.entries(machineCols)) {
         const s=cells[idx]?cells[idx].trim().toUpperCase():'';
-        if(looksLikeSerial(s)) history.push({serial:s,type:name,date:dateStr,status:'synced'});
+        if(looksLikeSerial(s)) history.push({serial:s,type:name,date:dateStr,status:'synced',worker:workerName});
       }
     }
     localStorage.setItem(WR_LS_HIST, JSON.stringify(history));
@@ -1578,7 +1585,7 @@ function isKnownSerial(serial) {
       await fetch(WIRING_SCRIPT_URL,{method:'POST',mode:'no-cors',body:JSON.stringify(data)});
       btn.textContent='✓ Success!';
       let history=JSON.parse(localStorage.getItem(WR_LS_HIST)||'[]');
-      history.push({serial:s,type:t,date:d,status:'synced'});
+      history.push({serial:s,type:t,date:d,status:'synced',worker:wrSelectedWorker||''});
       localStorage.setItem(WR_LS_HIST,JSON.stringify(history));
       showToast('✅ Wiring submitted successfully!');
     } catch(e) {
@@ -1586,7 +1593,7 @@ function isKnownSerial(serial) {
       localStorage.setItem('wiring_pending',JSON.stringify(wrPendingQueue));
       btn.textContent='📦 Saved Offline';
       let history=JSON.parse(localStorage.getItem(WR_LS_HIST)||'[]');
-      history.push({serial:s,type:t,date:d,status:'pending'});
+      history.push({serial:s,type:t,date:d,status:'pending',worker:wrSelectedWorker||''});
       localStorage.setItem(WR_LS_HIST,JSON.stringify(history));
       showToast('📦 Saved offline — will sync when online');
     }
@@ -1671,7 +1678,7 @@ function isKnownSerial(serial) {
         const prefix=getMaterialTypeFromSerial(i.serial) || 'MS';
         const fullName=`${prefix} ${i.type}`;
         const color=getMachineColor(fullName);
-        html+=`<div class="wr-hist-item"><span style="font-weight:600;"><span class="wr-hist-dot" style="background:${i.status==='pending'?'#f97316':'#22c55e'}"></span><span style="display:inline-block;padding:2px 8px;border-radius:6px;background:${color};color:white;font-size:10px;font-weight:700;margin-right:6px;">${fullName}</span>${i.serial.substring(0,14)}</span><span style="color:#8e8e93;font-size:12px">${i.status==='pending'?'⏳':''}</span></div>`;
+        html+=`<div class="wr-hist-item"><span style="font-weight:600;"><span class="wr-hist-dot" style="background:${i.status==='pending'?'#f97316':'#22c55e'}"></span><span style="display:inline-block;padding:2px 8px;border-radius:6px;background:${color};color:white;font-size:10px;font-weight:700;margin-right:6px;">${fullName}</span>${i.serial.substring(0,14)}${i.worker ? '<span style="display:inline-block;padding:2px 6px;border-radius:4px;background:rgba(175,82,222,0.15);color:#af52de;font-size:9px;font-weight:700;margin-left:4px;">' + i.worker + '</span>' : ''}</span><span style="color:#8e8e93;font-size:12px">${i.status==='pending'?'⏳':''}</span></div>`;
       });
     });
     target.innerHTML=html||'<div style="text-align:center;padding:30px;color:#8e8e93;">No history yet</div>';

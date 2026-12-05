@@ -70,6 +70,8 @@ function doGet(e) {
       return readMachines();
     case 'getworkers':
       return getWorkers();
+    case 'getworkerstats':
+      return getWorkerStats(e.parameter);
     default:
       return jsonResponse({ status: 'error', message: 'Unknown GET action: ' + action });
   }
@@ -519,6 +521,115 @@ function setupWorkerRegistry() {
   
   Logger.log('WorkerRegistry sheet created at: ' + ss.getUrl());
   Logger.log('Add workers via the app, or via POST ?action=addworker');
+}
+
+/**
+ * getWorkerStats() — GET endpoint
+ * Params: workerName (required), fromDate (optional, YYYY-MM-DD), toDate (optional, YYYY-MM-DD)
+ * Returns: { workerName, todayCount, weeklyCount, monthlyCount, customRangeCount, perMachine: {...} }
+ * Reads WiringLog, filters by Worker column, counts scans by date range.
+ * Weekly = Monday to Saturday of current week. Monthly = current calendar month.
+ */
+function getWorkerStats(params) {
+  try {
+    const workerName = params.workerName || '';
+    if (!workerName) return jsonResponse({ error: 'Missing workerName parameter' });
+    
+    const sheet = getSheet('wiring');
+    if (!sheet) return jsonResponse({ error: 'Wiring sheet not found' });
+    
+    const allData = sheet.getDataRange().getValues();
+    if (allData.length < 2) return jsonResponse({ workerName: workerName, todayCount: 0, weeklyCount: 0, monthlyCount: 0, customRangeCount: 0, perMachine: {} });
+    
+    const headers = allData[0];
+    
+    // Find Worker column
+    let workerCol = -1;
+    for (let i = 0; i < headers.length; i++) {
+      if (headers[i] && headers[i].toString().toLowerCase().trim() === 'worker') {
+        workerCol = i;
+        break;
+      }
+    }
+    if (workerCol === -1) {
+      return jsonResponse({ workerName: workerName, todayCount: 0, weeklyCount: 0, monthlyCount: 0, customRangeCount: 0, perMachine: {}, note: 'Worker column not found in WiringLog' });
+    }
+    
+    const today = formatDate(new Date());
+    const now = new Date();
+    // Monday to Saturday
+    const dow = now.getDay();
+    let weekStart, weekEnd;
+    if (dow === 0) {
+      weekStart = new Date(now); weekStart.setDate(now.getDate() - 6);
+      weekEnd = new Date(now); weekEnd.setDate(now.getDate() - 1);
+    } else {
+      weekStart = new Date(now); weekStart.setDate(now.getDate() - (dow - 1));
+      weekEnd = new Date(now);
+    }
+    const weekStartStr = formatDate(weekStart);
+    const weekEndStr = formatDate(weekEnd);
+    const monthPrefix = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    
+    const fromDate = params.fromDate || '';
+    const toDate = params.toDate || '';
+    
+    let todayCount = 0, weeklyCount = 0, monthlyCount = 0, customRangeCount = 0;
+    const perMachine = {};
+    const recentScans = [];  // for worker-specific history
+    
+    for (let i = 1; i < allData.length; i++) {
+      const rowWorker = (allData[i][workerCol] || '').toString().trim();
+      if (rowWorker !== workerName) continue;
+      
+      const rowDate = formatDate(allData[i][0]);
+      if (!rowDate) continue;
+      
+      // Find which machine column has data
+      for (let j = 1; j < headers.length; j++) {
+        if (j === workerCol) continue;
+        if (isJunkColumn(headers[j])) continue;
+        const cellVal = allData[i][j] ? allData[i][j].toString().trim() : '';
+        if (cellVal) {
+          const machine = headers[j].toString();
+          perMachine[machine] = (perMachine[machine] || 0) + 1;
+          
+          if (rowDate === today) todayCount++;
+          if (rowDate >= weekStartStr && rowDate <= weekEndStr) weeklyCount++;
+          if (rowDate.substring(0, 7) === monthPrefix) monthlyCount++;
+          if (fromDate && toDate && rowDate >= fromDate && rowDate <= toDate) customRangeCount++;
+          
+          // Add to recent scans (for history display)
+          recentScans.push({
+            serial: cellVal,
+            machine: machine,
+            date: rowDate,
+            worker: rowWorker
+          });
+          break;
+        }
+      }
+    }
+    
+    // Sort recent scans by date descending (newest first)
+    recentScans.sort(function(a, b) { return b.date.localeCompare(a.date); });
+    
+    return jsonResponse({
+      workerName: workerName,
+      todayCount: todayCount,
+      weeklyCount: weeklyCount,
+      monthlyCount: monthlyCount,
+      customRangeCount: customRangeCount,
+      customRangeFrom: fromDate,
+      customRangeTo: toDate,
+      weekStart: weekStartStr,
+      weekEnd: weekEndStr,
+      perMachine: perMachine,
+      recentScans: recentScans.slice(0, 100)  // last 100 scans
+    });
+  } catch (e) {
+    return jsonResponse({ error: e.toString() });
+  }
 }
 
 /**

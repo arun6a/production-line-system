@@ -213,6 +213,22 @@
     .goal-text { margin-top:0.4rem; font-size:0.78rem; font-weight:700; display:flex; justify-content:space-between; color:#1c1c1e; }
     .wr-hist-item { display:flex; justify-content:space-between; padding:0.65rem 0; border-bottom:1px solid #f2f2f7; font-size:0.82rem; color:#1c1c1e; }
     .wr-hist-dot { width:7px; height:7px; border-radius:50%; display:inline-block; margin-right:5px; }
+    /* Worker Picker Modal */
+    .wr-modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:99998; display:flex; align-items:flex-end; justify-content:center; }
+    .wr-modal-sheet { background:var(--bg-card); width:100%; max-width:420px; border-radius:16px 16px 0 0; padding:1.2rem; padding-bottom:max(1.2rem,env(safe-area-inset-bottom)); animation:slideUp 0.25s ease; }
+    @keyframes slideUp { from{transform:translateY(100%);} to{transform:translateY(0);} }
+    .wr-modal-title { font-size:1.1rem; font-weight:700; color:var(--text); margin-bottom:0.8rem; text-align:center; }
+    .wr-worker-list { display:flex; flex-direction:column; gap:0.4rem; max-height:300px; overflow-y:auto; margin-bottom:0.8rem; }
+    .wr-worker-item { background:var(--bg-input); border:2px solid transparent; border-radius:10px; padding:0.7rem 0.8rem; font-size:0.9rem; font-weight:600; color:var(--text); cursor:pointer; display:flex; align-items:center; justify-content:space-between; transition:all 0.15s; }
+    .wr-worker-item:active { transform:scale(0.97); }
+    .wr-worker-item.selected { background:rgba(249,115,22,0.15); border-color:#f97316; color:#f97316; }
+    .wr-worker-add { display:flex; gap:0.4rem; margin-bottom:0.6rem; }
+    .wr-worker-input { flex:1; background:var(--bg-input); border:1px solid var(--border); border-radius:8px; padding:0.6rem 0.8rem; font-size:0.85rem; color:var(--text); font-family:'Roboto',sans-serif; }
+    .wr-worker-input:focus { outline:none; border-color:#f97316; }
+    .wr-worker-add-btn { background:#22c55e; color:white; border:none; border-radius:8px; padding:0 1rem; font-size:0.8rem; font-weight:700; cursor:pointer; }
+    .wr-worker-add-btn:active { background:#16a34a; }
+    .wr-modal-cancel { width:100%; background:var(--bg-input); color:var(--text-sub); border:none; border-radius:8px; padding:0.7rem; font-size:0.85rem; font-weight:600; cursor:pointer; margin-top:0.4rem; }
+    .wr-modal-cancel:active { background:rgba(255,255,255,0.05); }
   </style>
 </head>
 <body>
@@ -229,6 +245,19 @@
   <div id="lightbox" onclick="closeLightbox()"><img id="lightboxImg" src=""></div>
   <div id="toast"></div>
 
+  <!-- Worker Picker Modal -->
+  <div id="wr-worker-modal" class="wr-modal-overlay" style="display:none;">
+    <div class="wr-modal-sheet">
+      <div class="wr-modal-title">Select Worker</div>
+      <div id="wr-worker-list" class="wr-worker-list"></div>
+      <div class="wr-worker-add">
+        <input type="text" id="wr-new-worker-name" placeholder="Add new worker name" class="wr-worker-input">
+        <button onclick="wrAddWorker()" class="wr-worker-add-btn">Add</button>
+      </div>
+      <button onclick="wrCloseWorkerPicker()" class="wr-modal-cancel">Cancel</button>
+    </div>
+  </div>
+
   <!-- Header -->
   <header class="app-header">
     <div class="header-logo">
@@ -237,6 +266,9 @@
     </div>
     <div class="header-actions">
       <span id="connDot" style="width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block;margin-right:0.25rem;"></span>
+      <button id="wr-worker-badge" class="wr-worker-badge" onclick="wrShowWorkerPicker()" style="display:none;background:rgba(249,115,22,0.15);color:#f97316;border:1px solid rgba(249,115,22,0.3);border-radius:8px;padding:0.25rem 0.5rem;font-size:0.65rem;font-weight:700;cursor:pointer;align-items:center;gap:0.2rem;white-space:nowrap;">
+        <span>&#128100;</span><span id="wr-worker-name">—</span>
+      </button>
       <!-- Service header actions -->
       <div id="headerService" style="display:none;">
         <button class="header-icon-btn" onclick="refreshCurrentView()">
@@ -365,8 +397,13 @@
   // Single URL for all actions. The ?action= parameter tells the script what to do.
   const WIRING_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxhC68ObyS_Z3swzMh0NjWgd9Qs2W3pOGu2HKjQRA5LIfXH_LHx_mEDyYFnCo-OxwNe/exec?action=logWiring';
   const MACHINES_URL = 'https://script.google.com/macros/s/AKfycbxhC68ObyS_Z3swzMh0NjWgd9Qs2W3pOGu2HKjQRA5LIfXH_LHx_mEDyYFnCo-OxwNe/exec?action=readMachines';
+  const WORKERS_URL = 'https://script.google.com/macros/s/AKfycbxhC68ObyS_Z3swzMh0NjWgd9Qs2W3pOGu2HKjQRA5LIfXH_LHx_mEDyYFnCo-OxwNe/exec?action=getworkers';
+  const ADD_WORKER_URL = 'https://script.google.com/macros/s/AKfycbxhC68ObyS_Z3swzMh0NjWgd9Qs2W3pOGu2HKjQRA5LIfXH_LHx_mEDyYFnCo-OxwNe/exec?action=addworker';
   const WR_LS_HIST = 'wiring_history';
   const WR_LS_TIME = 'wiring_sync_time';
+  const WR_LS_WORKER = 'wr_selected_worker';
+  let wrSelectedWorker = localStorage.getItem(WR_LS_WORKER) || '';
+  let wrWorkers = [];
   
   // === HARDCODED FALLBACK === — used only if wrFetchMachines() fails
   const FALLBACK_MODELS = ['CIDM', 'CSEM', 'CSIM', 'CCBM', 'CIDM110'];
@@ -493,6 +530,7 @@ function isKnownSerial(serial) {
     // Load data in background
     svcLoad();
     wrFetchMachines();  // fetch machine list for button grid
+    wrLoadWorkers();  // fetch worker list + show picker if none selected
     wrRunSync();
     svcStartPolling();
 
@@ -1319,6 +1357,90 @@ function isKnownSerial(serial) {
   // === FETCH MACHINE LIST FROM REGISTRY (NEW) ===
   // Replaces hardcoded machine button grid with dynamically populated one.
   // If fetch fails, falls back to hardcoded FALLBACK_MODELS list.
+  // ==================== WORKER FUNCTIONS ====================
+
+  async function wrLoadWorkers() {
+    try {
+      const r = await fetch(WORKERS_URL + '&t=' + Date.now());
+      const data = await r.json();
+      wrWorkers = data.workers || [];
+      wrUpdateWorkerBadge();
+      // If no worker selected and workers exist, show picker automatically
+      if (!wrSelectedWorker && wrWorkers.length > 0) {
+        wrShowWorkerPicker();
+      } else if (!wrSelectedWorker && wrWorkers.length === 0) {
+        // No workers in registry — show picker so user can add one
+        wrShowWorkerPicker();
+      }
+    } catch(e) {
+      console.error('wrLoadWorkers error:', e);
+    }
+  }
+
+  function wrUpdateWorkerBadge() {
+    const badge = document.getElementById('wr-worker-badge');
+    const nameEl = document.getElementById('wr-worker-name');
+    if (wrSelectedWorker) {
+      nameEl.textContent = wrSelectedWorker;
+      badge.style.display = 'flex';
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+
+  function wrShowWorkerPicker() {
+    const modal = document.getElementById('wr-worker-modal');
+    const list = document.getElementById('wr-worker-list');
+    if (wrWorkers.length === 0) {
+      list.innerHTML = '<div style="text-align:center;color:var(--text-sub);padding:1rem;font-size:0.8rem;">No workers yet. Add one below.</div>';
+    } else {
+      list.innerHTML = wrWorkers.map(w =>
+        '<div class="wr-worker-item ' + (w.name === wrSelectedWorker ? 'selected' : '') + '" onclick="wrSelectWorker(\'' + w.name.replace(/'/g, "\\'") + '\')">' +
+        '<span>' + w.name + '</span>' +
+        (w.name === wrSelectedWorker ? '<span>\u2713</span>' : '') +
+        '</div>'
+      ).join('');
+    }
+    modal.style.display = 'flex';
+  }
+
+  function wrCloseWorkerPicker() {
+    document.getElementById('wr-worker-modal').style.display = 'none';
+  }
+
+  function wrSelectWorker(name) {
+    wrSelectedWorker = name;
+    localStorage.setItem(WR_LS_WORKER, name);
+    wrUpdateWorkerBadge();
+    wrCloseWorkerPicker();
+    showToast('\u2705 Worker: ' + name);
+    if (navigator.vibrate) navigator.vibrate(50);
+  }
+
+  async function wrAddWorker() {
+    const input = document.getElementById('wr-new-worker-name');
+    const name = input.value.trim();
+    if (!name) { showToast('\u26a0\ufe0f Enter a name'); return; }
+    try {
+      const r = await fetch(ADD_WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ workerName: name })
+      });
+      const data = await r.json();
+      if (data.status === 'success') {
+        wrWorkers.push({ id: data.workerId, name: name });
+        input.value = '';
+        wrSelectWorker(name);
+        wrShowWorkerPicker(); // refresh list
+      } else {
+        showToast('\u26a0\ufe0f ' + (data.message || 'Failed'));
+      }
+    } catch(e) {
+      showToast('\u26a0\ufe0f Error: ' + e.message);
+    }
+  }
+
   async function wrFetchMachines() {
     // Load from localStorage FIRST (instant — buttons appear immediately)
     try {
@@ -1450,7 +1572,7 @@ function isKnownSerial(serial) {
     const btn = document.getElementById('wr-submit-btn');
     if (!s || !t) { showToast('⚠️ Select machine type'); return; }
     btn.disabled=true; btn.textContent='⏳ Submitting...';
-    const data = {serial:s, machineType:t, date:d};
+    const data = {serial:s, machineType:t, date:d, workerName: wrSelectedWorker || ''};
     try {
       if (!navigator.onLine) throw new Error('Offline');
       await fetch(WIRING_SCRIPT_URL,{method:'POST',mode:'no-cors',body:JSON.stringify(data)});

@@ -372,7 +372,7 @@
   </div>
 
   <nav class="bottom-nav">
-    <button class="nav-tab ripple-host" id="navServiceBtn" onclick="switchTab('service', this)">
+    <button class="nav-tab ripple-host" id="navServiceBtn" onclick="switchTab('service', this)" style="display:none !important;">
       <i data-lucide="wrench"></i>
       <span id="serviceBadge" class="nav-badge" style="display:none;"></span>
       <span>Service</span>
@@ -563,9 +563,8 @@ function isKnownSerial(serial) {
     wrRunSync();
     svcStartPolling();
 
-    if (window.location.hash === '#service') {
-      switchTab('service', document.getElementById('navServiceBtn'));
-    }
+    // Worker app: always start on Wiring tab — no Service tab available
+    switchTab('wiring', document.getElementById('navWiringBtn'));
   });
 
   function setLoadStatus(msg) {

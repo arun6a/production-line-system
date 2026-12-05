@@ -18,7 +18,7 @@
       --orange:#f97316; --orange-dim:rgba(249,115,22,0.15);
       --accent:#3b82f6; --success:#22c55e; --danger:#ef4444;
       --text:#f1f5f9; --text-sub:#94a3b8; --border:rgba(255,255,255,0.08);
-      --nav-h:64px; --ripple:rgba(249,115,22,0.25);
+      --nav-h:0px; --ripple:rgba(249,115,22,0.25);
     }
     html, body { height:100%; overflow:hidden; background:var(--bg); font-family:'Roboto',sans-serif; color:var(--text); }
     body { display:flex; flex-direction:column; padding-bottom:env(safe-area-inset-bottom); }
@@ -371,17 +371,7 @@
 
   </div>
 
-  <nav class="bottom-nav" style="display:none !important;">
-    <button class="nav-tab ripple-host" id="navServiceBtn" onclick="switchTab('service', this)" style="display:none !important;">
-      <i data-lucide="wrench"></i>
-      <span id="serviceBadge" class="nav-badge" style="display:none;"></span>
-      <span>Service</span>
-    </button>
-    <button class="nav-tab ripple-host active" id="navWiringBtn" onclick="switchTab('wiring', this)">
-      <i data-lucide="zap"></i>
-      <span>Wiring</span>
-    </button>
-  </nav>
+  <!-- Bottom nav removed for worker app -->
 
   <!-- Detail Sheet -->
   <div id="detailSheet">

@@ -258,34 +258,7 @@
     </div>
   </div>
 
-  <!-- Header -->
-  <header class="app-header">
-    <div class="header-logo">
-      <div class="header-logo-icon">KM</div>
-      <div class="header-title">KM <span>Wire</span></div>
-    </div>
-    <div class="header-actions">
-      <span id="connDot" style="width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block;margin-right:0.25rem;"></span>
-      <button id="wr-worker-badge" class="wr-worker-badge" onclick="wrShowWorkerPicker()" style="display:none;background:rgba(249,115,22,0.15);color:#f97316;border:1px solid rgba(249,115,22,0.3);border-radius:8px;padding:0.25rem 0.5rem;font-size:0.65rem;font-weight:700;cursor:pointer;align-items:center;gap:0.2rem;white-space:nowrap;">
-        <span>&#128100;</span><span id="wr-worker-name">—</span>
-      </button>
-      <!-- Service header actions -->
-      <div id="headerService" style="display:none;">
-        <button class="header-icon-btn" onclick="refreshCurrentView()">
-          <i data-lucide="refresh-cw" id="refreshIcon" style="width:18px;height:18px;"></i>
-        </button>
-      </div>
-      <!-- Wiring header actions -->
-      <div id="headerWiring" style="display:flex;align-items:center;gap:0.25rem;">
-        <span id="wr-sync-time-h" style="font-size:0.6rem;color:var(--text-sub);font-weight:700;text-transform:uppercase;">—</span>
-        <button id="wr-flash-btn" class="wr-icon-btn" onclick="wrToggleFlash()" style="width:30px;height:30px;font-size:0.8rem;">🔦</button>
-        <button class="wr-icon-btn" onclick="wrRunSync()" id="wr-sync-btn" style="width:30px;height:30px;font-size:0.8rem;">🔄</button>
-        <button onclick="wrToggleHistory()" style="height:28px;font-size:0.62rem;font-weight:800;color:#ef4444;border:1.5px solid #ef4444;border-radius:14px;padding:0 0.6rem;background:rgba(239,68,68,0.08);cursor:pointer;letter-spacing:0.3px;">HISTORY</button>
-      </div>
-    </div>
-  </header>
-
-  <div id="app-body">
+  <div id="app-body" style="padding-top:env(safe-area-inset-top);">
 
     <!-- SERVICE VIEW -->
     <div id="view-service" class="view">
@@ -310,6 +283,21 @@
 
       <div class="wiring-camera">
         <div id="wr-reader"></div>
+      </div>
+      <!-- Inline toolbar (replaces header) -->
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:0.3rem 0.6rem;background:rgba(15,23,42,0.95);flex-shrink:0;gap:0.3rem;">
+        <div style="display:flex;align-items:center;gap:0.3rem;min-width:0;">
+          <span id="connDot" style="width:7px;height:7px;border-radius:50%;background:#22c55e;flex-shrink:0;"></span>
+          <button id="wr-worker-badge" onclick="wrShowWorkerPicker()" style="display:none;background:rgba(249,115,22,0.15);color:#f97316;border:1px solid rgba(249,115,22,0.3);border-radius:6px;padding:0.2rem 0.4rem;font-size:0.6rem;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+            <span>&#128100;</span> <span id="wr-worker-name">—</span>
+          </button>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.2rem;flex-shrink:0;">
+          <span id="wr-sync-time-h" style="font-size:0.55rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">—</span>
+          <button id="wr-flash-btn" onclick="wrToggleFlash()" style="width:28px;height:28px;font-size:0.75rem;background:rgba(255,255,255,0.08);color:#f1f5f9;border:none;border-radius:6px;cursor:pointer;">🔦</button>
+          <button onclick="wrRunSync()" id="wr-sync-btn" style="width:28px;height:28px;font-size:0.75rem;background:rgba(255,255,255,0.08);color:#f1f5f9;border:none;border-radius:6px;cursor:pointer;">🔄</button>
+          <button onclick="wrToggleHistory()" style="height:28px;font-size:0.58rem;font-weight:800;color:#ef4444;border:1.5px solid #ef4444;border-radius:14px;padding:0 0.5rem;background:rgba(239,68,68,0.08);cursor:pointer;letter-spacing:0.3px;">HISTORY</button>
+        </div>
       </div>
       <div class="wiring-body">
         <div class="wr-card">
@@ -406,9 +394,21 @@
         <div id="ws-total-all" style="text-align:center;margin-top:0.5rem;font-size:0.7rem;font-weight:700;color:#1c1c1e;">Total: 0</div>
       </div>
 
-      <!-- History List -->
+      <!-- Daily Trend Chart (last 7 days) -->
       <div style="background:#fff;border-radius:12px;padding:0.8rem;margin:0.5rem 0;box-shadow:0 1px 3px rgba(0,0,0,0.06);">
-        <div style="font-size:0.65rem;font-weight:800;color:#8e8e93;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.3rem;">Recent Scans</div>
+        <div style="font-size:0.65rem;font-weight:800;color:#8e8e93;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.5rem;">Daily Trend (Last 7 Days)</div>
+        <div id="ws-daily-chart" style="display:flex;align-items:flex-end;gap:0.3rem;height:80px;"></div>
+      </div>
+
+      <!-- History List with All/My filter -->
+      <div style="background:#fff;border-radius:12px;padding:0.8rem;margin:0.5rem 0;box-shadow:0 1px 3px rgba(0,0,0,0.06);">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;">
+          <div style="font-size:0.65rem;font-weight:800;color:#8e8e93;text-transform:uppercase;letter-spacing:0.5px;">Recent Scans</div>
+          <div style="display:flex;gap:0.2rem;">
+            <button id="ws-filter-my" onclick="wsSetHistoryFilter('my')" style="font-size:0.6rem;font-weight:700;padding:0.2rem 0.5rem;border-radius:6px;border:none;cursor:pointer;background:#f97316;color:white;">My</button>
+            <button id="ws-filter-all" onclick="wsSetHistoryFilter('all')" style="font-size:0.6rem;font-weight:700;padding:0.2rem 0.5rem;border-radius:6px;border:none;cursor:pointer;background:#f5f5f7;color:#8e8e93;">All</button>
+          </div>
+        </div>
         <div id="wr-history-list"></div>
       </div>
 
@@ -1408,6 +1408,7 @@ function isKnownSerial(serial) {
         wrRenderHistory(); // re-render with server data
       }
       // Render per-machine chart
+      window._lastPerMachine = data.perMachine || {};
       wsRenderMachineChart(data.perMachine || {});
     } catch(e) {
       console.error('wsFetchStats error:', e);
@@ -1460,6 +1461,62 @@ function isKnownSerial(serial) {
     }).join('');
     if (totalEl) totalEl.textContent = 'Total: ' + total + ' scan' + (total === 1 ? '' : 's') + ' this month';
   }
+
+// History filter state
+let wrHistoryFilter = 'my'; // 'my' or 'all'
+
+function wsSetHistoryFilter(mode) {
+  wrHistoryFilter = mode;
+  const btnMy = document.getElementById('ws-filter-my');
+  const btnAll = document.getElementById('ws-filter-all');
+  if (mode === 'my') {
+    btnMy.style.background = '#f97316'; btnMy.style.color = 'white';
+    btnAll.style.background = '#f5f5f7'; btnAll.style.color = '#8e8e93';
+  } else {
+    btnAll.style.background = '#f97316'; btnAll.style.color = 'white';
+    btnMy.style.background = '#f5f5f7'; btnMy.style.color = '#8e8e93';
+  }
+  wrRenderHistory();
+  wsRenderDailyChart();
+}
+
+// Render daily trend chart (last 7 days)
+function wsRenderDailyChart() {
+  const chart = document.getElementById('ws-daily-chart');
+  if (!chart) return;
+  
+  // Get history data based on filter
+  let list;
+  if (wrHistoryFilter === 'my' && window._workerScans) {
+    list = window._workerScans.map(s => ({date: s.date, type: s.machine}));
+  } else {
+    list = JSON.parse(localStorage.getItem(WR_LS_HIST) || '[]');
+  }
+  
+  // Build last 7 days
+  const days = [];
+  const now = new Date();
+  for (let d = 6; d >= 0; d--) {
+    const dt = new Date(now);
+    dt.setDate(now.getDate() - d);
+    const ds = dt.toISOString().split('T')[0];
+    const dayName = dt.toLocaleDateString('en', { weekday: 'short' }).substring(0, 2);
+    const count = list.filter(i => i.date === ds).length;
+    days.push({ date: ds, label: dayName, count: count });
+  }
+  
+  const maxCount = Math.max(1, ...days.map(d => d.count));
+  const colors = ['#f97316','#3b82f6','#22c55e','#af52de','#ef4444','#f59e0b','#06b6d4'];
+  
+  chart.innerHTML = days.map((d, i) => {
+    const h = Math.max(2, (d.count / maxCount) * 70);
+    return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;">' +
+      '<span style="font-size:0.55rem;font-weight:800;color:' + (d.count > 0 ? '#1c1c1e' : '#c7c7cc') + ';">' + d.count + '</span>' +
+      '<div style="width:100%;max-width:22px;height:' + h + 'px;background:' + (d.count > 0 ? colors[i % colors.length] : '#e0e0e0') + ';border-radius:3px 3px 0 0;transition:height 0.3s;"></div>' +
+      '<span style="font-size:0.5rem;color:#8e8e93;font-weight:600;">' + d.label + '</span>' +
+    '</div>';
+  }).join('');
+}
 
 // ==================== WORKER FUNCTIONS ====================
 
@@ -1755,7 +1812,11 @@ function isKnownSerial(serial) {
     if (typeof window._workerScans !== 'undefined' && window._workerScans) {
       list = window._workerScans.map(s => ({serial:s.serial, type:s.machine, date:s.date, status:'synced', worker:s.worker}));
     }
-    list = list.filter(i => !wrSelectedWorker || i.worker === wrSelectedWorker);
+    // Apply filter: 'my' shows only this worker, 'all' shows everyone
+    if (wrHistoryFilter === 'my' && wrSelectedWorker) {
+      list = list.filter(i => !i.worker || i.worker === wrSelectedWorker);
+    }
+    // 'all' mode: show everything (no filter)
     
     // Group by date
     const grouped={};
@@ -1794,7 +1855,7 @@ function isKnownSerial(serial) {
     target.innerHTML=html||'<div style="text-align:center;padding:30px;color:#8e8e93;">No history yet</div>';
   }
 
-  function wrToggleHistory() { document.getElementById('wr-history-modal').classList.toggle('open'); wrUpdateGoal(); wrRenderHistory(); }
+  function wrToggleHistory() { document.getElementById('wr-history-modal').classList.toggle('open'); wrUpdateGoal(); wrRenderHistory(); wsRenderDailyChart(); wsRenderMachineChart(window._lastPerMachine || {}); }
 
   async function wrToggleZoom() {
     if (!wrHtml5QrCode) return;

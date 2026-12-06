@@ -230,6 +230,7 @@
     .wr-modal-cancel { width:100%; background:var(--bg-input); color:var(--text-sub); border:none; border-radius:8px; padding:0.7rem; font-size:0.85rem; font-weight:600; cursor:pointer; margin-top:0.4rem; }
     .wr-modal-cancel:active { background:rgba(255,255,255,0.05); }
   </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
 
@@ -405,8 +406,8 @@
           <button onclick="wsFetchCustom()" style="background:#f97316;color:white;border:none;border-radius:6px;padding:0.35rem 0.5rem;font-size:0.65rem;font-weight:700;cursor:pointer;">Go</button>
         </div>
         <div id="ws-custom-result" style="text-align:center;margin-top:0.4rem;font-size:0.75rem;font-weight:700;color:#af52de;display:none;"></div>
-        <button onclick="wsShareStats()" style="width:100%;margin-top:0.6rem;background:#25D366;color:white;border:none;border-radius:8px;padding:0.6rem;font-size:0.75rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:0.3rem;">
-          <span>&#128241;</span> Share Stats to Office (WhatsApp)
+        <button onclick="wsDownloadPDF()" style="width:100%;margin-top:0.6rem;background:#ef4444;color:white;border:none;border-radius:8px;padding:0.6rem;font-size:0.75rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:0.3rem;">
+          <span>&#128196;</span> Download PDF Report
         </button>
       </div>
 
@@ -1489,102 +1490,89 @@ function isKnownSerial(serial) {
   }
 
 
-  // Share stats via WhatsApp to office number
-  function wsShareStats() {
+  // Download PDF report with full scan list
+  function wsDownloadPDF() {
     if (!wrSelectedWorker) { showToast('Select worker first'); return; }
     const data = window._wsStatsData;
-    if (!data) { showToast('Stats not loaded yet'); return; }
+    if (!data || !data.recentScans) { showToast('Stats not loaded yet — wait 30s'); return; }
     
-    function pmToList(pm) {
-      if (!pm || Object.keys(pm).length === 0) return '  (none)';
-      return Object.entries(pm).sort((a,b) => b[1]-a[1]).map(e => '  ' + e[0] + ': ' + e[1]).join('\n');
-    }
-    function pmTotal(pm) {
-      if (!pm) return 0;
-      return Object.values(pm).reduce((s, v) => s + v, 0);
-    }
+    showToast('Generating PDF...');
     
-    // Compute this month per-machine from recentScans
-    const monthPrefix = new Date().toISOString().substring(0, 7);
-    const pmThisMonth = {};
-    (data.recentScans || []).forEach(s => {
-      if (s.date && s.date.substring(0, 7) === monthPrefix) {
-        pmThisMonth[s.machine] = (pmThisMonth[s.machine] || 0) + 1;
-      }
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    const scans = data.recentScans || [];
+    let y = 15;
+    
+    // Title
+    doc.setFontSize(16); doc.setFont(undefined, 'bold');
+    doc.text('KM Wire - Worker Report', 105, y, { align: 'center' }); y += 8;
+    
+    // Worker info
+    doc.setFontSize(11); doc.setFont(undefined, 'normal');
+    doc.text('Worker: ' + wrSelectedWorker, 14, y); y += 6;
+    doc.text('Generated: ' + new Date().toLocaleString('en-IN'), 14, y); y += 8;
+    
+    // Summary box
+    doc.setFont(undefined, 'bold'); doc.setFontSize(10);
+    doc.text('SUMMARY', 14, y); y += 5;
+    doc.setFont(undefined, 'normal'); doc.setFontSize(9);
+    doc.text('Today: ' + (data.todayCount||0), 14, y);
+    doc.text('Yesterday: ' + (data.yesterdayCount||0), 70, y);
+    doc.text('2 Days Ago: ' + (data.dayBeforeCount||0), 130, y); y += 5;
+    doc.text('This Week: ' + (data.weeklyCount||0) + '  (' + (data.weekStart||'') + ' to ' + (data.weekEnd||'') + ')', 14, y); y += 5;
+    doc.text('Last Week: ' + (data.lastWeekCount||0) + '  (' + (data.lastWeekStart||'') + ' to ' + (data.lastWeekEnd||'') + ')', 14, y); y += 5;
+    doc.text('This Month: ' + (data.monthlyCount||0) + '  (' + (data.thisMonthName||'') + ')', 14, y); y += 5;
+    doc.text('Last Month: ' + (data.lastMonthCount||0) + '  (' + (data.lastMonthName||'') + ')', 14, y); y += 8;
+    
+    // Per-machine breakdown (this month)
+    doc.setFont(undefined, 'bold'); doc.setFontSize(10);
+    doc.text('BY MACHINE (All Time)', 14, y); y += 5;
+    doc.setFont(undefined, 'normal'); doc.setFontSize(9);
+    const pm = data.perMachine || {};
+    const pmEntries = Object.entries(pm).sort((a,b) => b[1]-a[1]);
+    let pmTotal = 0;
+    pmEntries.forEach(e => {
+      if (y > 280) { doc.addPage(); y = 15; }
+      doc.text(e[0] + ': ' + e[1], 14, y); y += 5;
+      pmTotal += e[1];
+    });
+    if (y > 280) { doc.addPage(); y = 15; }
+    doc.setFont(undefined, 'bold');
+    doc.text('Total: ' + pmTotal, 14, y); y += 8;
+    
+    // Full scan list
+    doc.addPage(); y = 15;
+    doc.setFontSize(12); doc.setFont(undefined, 'bold');
+    doc.text('FULL SCAN LIST (' + scans.length + ' scans)', 14, y); y += 7;
+    doc.setFontSize(8); doc.setFont(undefined, 'normal');
+    
+    // Table header
+    doc.text('Date', 14, y); doc.text('Machine', 50, y); doc.text('Serial Number', 90, y); y += 4;
+    doc.setDrawColor(200); doc.line(14, y, 196, y); y += 3;
+    
+    scans.forEach((s, i) => {
+      if (y > 285) { doc.addPage(); y = 15; }
+      doc.text(s.date || '-', 14, y);
+      doc.text(s.machine || '-', 50, y);
+      doc.text(s.serial || '-', 90, y);
+      y += 4;
     });
     
-    let msg = 'KM Wire - Worker Summary\n';
-    msg += '\nWorker: ' + wrSelectedWorker;
-    msg += '\n';
-    msg += '\nThis Week (' + (data.weekStart || '') + ' to ' + (data.weekEnd || '') + '):';
-    msg += '\n' + pmToList(data.perMachineThisWeek);
-    msg += '\n  Total: ' + pmTotal(data.perMachineThisWeek);
-    msg += '\n';
-    msg += '\nLast Week (' + (data.lastWeekStart || '') + ' to ' + (data.lastWeekEnd || '') + '):';
-    msg += '\n' + pmToList(data.perMachineLastWeek);
-    msg += '\n  Total: ' + pmTotal(data.perMachineLastWeek);
-    msg += '\n';
-    msg += '\nThis Month (' + (data.thisMonthName || '') + '):';
-    msg += '\n' + pmToList(pmThisMonth);
-    msg += '\n  Total: ' + pmTotal(pmThisMonth);
-    msg += '\n';
-    msg += '\nLast Month (' + (data.lastMonthName || '') + '):';
-    msg += '\n' + pmToList(data.perMachineLastMonth);
-    msg += '\n  Total: ' + pmTotal(data.perMachineLastMonth);
-    msg += '\n';
-    
-    // Custom range if dates selected
-    const fromVal = document.getElementById('ws-from') ? document.getElementById('ws-from').value : '';
-    const toVal = document.getElementById('ws-to') ? document.getElementById('ws-to').value : '';
-    if (fromVal && toVal) {
-      const pmCustom = {};
-      (data.recentScans || []).forEach(s => {
-        if (s.date && s.date >= fromVal && s.date <= toVal) {
-          pmCustom[s.machine] = (pmCustom[s.machine] || 0) + 1;
-        }
-      });
-      msg += '\nCustom Range (' + fromVal + ' to ' + toVal + '):';
-      msg += '\n' + pmToList(pmCustom);
-      msg += '\n  Total: ' + pmTotal(pmCustom);
-      msg += '\n';
-    }
-    
-    msg += '\n- Sent from KM Wire Worker App';
-    
-    // Open WhatsApp with pre-filled message to office number
-    const url = 'https://wa.me/919998299902?text=' + encodeURIComponent(msg);
-    window.open(url, '_blank');
+    // Save
+    const filename = 'KM_Wire_' + wrSelectedWorker.replace(/[^a-zA-Z0-9]/g, '_') + '_' + new Date().toISOString().split('T')[0] + '.pdf';
+    doc.save(filename);
+    showToast('PDF downloaded: ' + filename);
   }
-
-// History filter state
-let wrHistoryFilter = 'my'; // 'my' or 'all'
-
-function wsSetHistoryFilter(mode) {
-  wrHistoryFilter = mode;
-  const btnMy = document.getElementById('ws-filter-my');
-  const btnAll = document.getElementById('ws-filter-all');
-  if (mode === 'my') {
-    btnMy.style.background = '#f97316'; btnMy.style.color = 'white';
-    btnAll.style.background = '#f5f5f7'; btnAll.style.color = '#8e8e93';
-  } else {
-    btnAll.style.background = '#f97316'; btnAll.style.color = 'white';
-    btnMy.style.background = '#f5f5f7'; btnMy.style.color = '#8e8e93';
-  }
-  wrRenderHistory();
-  wsRenderDailyChart();
-}
 
 // Render daily trend chart (last 7 days)
 function wsRenderDailyChart() {
   const chart = document.getElementById('ws-daily-chart');
   if (!chart) return;
   
-  // Get history data based on filter
-  let list;
-  if (wrHistoryFilter === 'my' && window._workerScans) {
+  // Only use server data (already filtered to this worker)
+  let list = [];
+  if (window._workerScans) {
     list = window._workerScans.map(s => ({date: s.date, type: s.machine}));
-  } else {
-    list = JSON.parse(localStorage.getItem(WR_LS_HIST) || '[]');
   }
   
   // Build last 7 days
@@ -1901,14 +1889,14 @@ function wsRenderDailyChart() {
   function wrRenderHistory() {
     const target=document.getElementById('wr-history-list');
     if(!target) return;
-    let list=JSON.parse(localStorage.getItem(WR_LS_HIST)||'[]').slice(-100).reverse();
-    // WORKER APP: filter to only this worker's scans + merge server data
+    // WORKER APP: ONLY use server data (already filtered to this worker by getWorkerStats)
+    let list = [];
     if (typeof window._workerScans !== 'undefined' && window._workerScans) {
       list = window._workerScans.map(s => ({serial:s.serial, type:s.machine, date:s.date, status:'synced', worker:s.worker}));
     }
-    // Only show this worker's scans (strict match)
+    // Strict filter: only exact worker name match (no empty/undefined workers)
     if (wrSelectedWorker) {
-      list = list.filter(i => i.worker === wrSelectedWorker);
+      list = list.filter(i => i.worker && i.worker.trim() === wrSelectedWorker.trim());
     }
     
     // Group by date

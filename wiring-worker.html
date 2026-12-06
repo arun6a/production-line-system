@@ -363,18 +363,38 @@
       <!-- Stats Summary -->
       <div style="background:#fff;border-radius:12px;padding:0.8rem;margin:0.5rem 0;box-shadow:0 1px 3px rgba(0,0,0,0.06);">
         <div style="font-size:0.65rem;font-weight:800;color:#8e8e93;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.5rem;">Summary</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.4rem;">
-          <div style="text-align:center;background:#fff3e0;border-radius:8px;padding:0.5rem 0.3rem;">
-            <div style="font-size:1.4rem;font-weight:800;color:#f97316;" id="ws-today">0</div>
-            <div style="font-size:0.55rem;color:#8e8e93;font-weight:700;text-transform:uppercase;">Today</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.35rem;">
+          <div style="text-align:center;background:#fff3e0;border-radius:8px;padding:0.4rem 0.2rem;">
+            <div style="font-size:1.2rem;font-weight:800;color:#f97316;" id="ws-today">0</div>
+            <div style="font-size:0.5rem;color:#8e8e93;font-weight:700;">Today</div>
           </div>
-          <div style="text-align:center;background:#e8f5e9;border-radius:8px;padding:0.5rem 0.3rem;">
-            <div style="font-size:1.4rem;font-weight:800;color:#22c55e;" id="ws-week">0</div>
-            <div style="font-size:0.55rem;color:#8e8e93;font-weight:700;text-transform:uppercase;">This Week</div>
+          <div style="text-align:center;background:#fce4ec;border-radius:8px;padding:0.4rem 0.2rem;">
+            <div style="font-size:1.2rem;font-weight:800;color:#e91e63;" id="ws-yesterday">0</div>
+            <div style="font-size:0.5rem;color:#8e8e93;font-weight:700;">Yesterday</div>
           </div>
-          <div style="text-align:center;background:#e3f2fd;border-radius:8px;padding:0.5rem 0.3rem;">
-            <div style="font-size:1.4rem;font-weight:800;color:#3b82f6;" id="ws-month">0</div>
-            <div style="font-size:0.55rem;color:#8e8e93;font-weight:700;text-transform:uppercase;">This Month</div>
+          <div style="text-align:center;background:#f3e5f5;border-radius:8px;padding:0.4rem 0.2rem;">
+            <div style="font-size:1.2rem;font-weight:800;color:#9c27b0;" id="ws-daybefore">0</div>
+            <div style="font-size:0.5rem;color:#8e8e93;font-weight:700;">2 Days Ago</div>
+          </div>
+          <div style="text-align:center;background:#e8f5e9;border-radius:8px;padding:0.4rem 0.2rem;">
+            <div style="font-size:1.2rem;font-weight:800;color:#22c55e;" id="ws-week">0</div>
+            <div style="font-size:0.5rem;color:#8e8e93;font-weight:700;">This Week</div>
+          </div>
+          <div style="text-align:center;background:#e0f2f1;border-radius:8px;padding:0.4rem 0.2rem;">
+            <div style="font-size:1.2rem;font-weight:800;color:#009688;" id="ws-lastweek">0</div>
+            <div style="font-size:0.5rem;color:#8e8e93;font-weight:700;">Last Week</div>
+          </div>
+          <div style="text-align:center;background:#e3f2fd;border-radius:8px;padding:0.4rem 0.2rem;">
+            <div style="font-size:1.2rem;font-weight:800;color:#3b82f6;" id="ws-month">0</div>
+            <div style="font-size:0.5rem;color:#8e8e93;font-weight:700;">This Month</div>
+          </div>
+          <div style="text-align:center;background:#ede7f6;border-radius:8px;padding:0.4rem 0.2rem;">
+            <div style="font-size:1.2rem;font-weight:800;color:#673ab7;" id="ws-lastmonth">0</div>
+            <div style="font-size:0.5rem;color:#8e8e93;font-weight:700;">Last Month</div>
+          </div>
+          <div style="text-align:center;background:#fff8e1;border-radius:8px;padding:0.4rem 0.2rem;">
+            <div style="font-size:1.2rem;font-weight:800;color:#ff9800;" id="ws-total">0</div>
+            <div style="font-size:0.5rem;color:#8e8e93;font-weight:700;">All Time</div>
           </div>
         </div>
         <!-- Custom date range -->
@@ -385,6 +405,9 @@
           <button onclick="wsFetchCustom()" style="background:#f97316;color:white;border:none;border-radius:6px;padding:0.35rem 0.5rem;font-size:0.65rem;font-weight:700;cursor:pointer;">Go</button>
         </div>
         <div id="ws-custom-result" style="text-align:center;margin-top:0.4rem;font-size:0.75rem;font-weight:700;color:#af52de;display:none;"></div>
+        <button onclick="wsShareStats()" style="width:100%;margin-top:0.6rem;background:#25D366;color:white;border:none;border-radius:8px;padding:0.6rem;font-size:0.75rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:0.3rem;">
+          <span>&#128241;</span> Share Stats to Office (WhatsApp)
+        </button>
       </div>
 
       <!-- Per-Machine Breakdown Chart -->
@@ -402,13 +425,7 @@
 
       <!-- History List with All/My filter -->
       <div style="background:#fff;border-radius:12px;padding:0.8rem;margin:0.5rem 0;box-shadow:0 1px 3px rgba(0,0,0,0.06);">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;">
-          <div style="font-size:0.65rem;font-weight:800;color:#8e8e93;text-transform:uppercase;letter-spacing:0.5px;">Recent Scans</div>
-          <div style="display:flex;gap:0.2rem;">
-            <button id="ws-filter-my" onclick="wsSetHistoryFilter('my')" style="font-size:0.6rem;font-weight:700;padding:0.2rem 0.5rem;border-radius:6px;border:none;cursor:pointer;background:#f97316;color:white;">My</button>
-            <button id="ws-filter-all" onclick="wsSetHistoryFilter('all')" style="font-size:0.6rem;font-weight:700;padding:0.2rem 0.5rem;border-radius:6px;border:none;cursor:pointer;background:#f5f5f7;color:#8e8e93;">All</button>
-          </div>
-        </div>
+        <div style="font-size:0.65rem;font-weight:800;color:#8e8e93;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.3rem;">My Recent Scans</div>
         <div id="wr-history-list"></div>
       </div>
 
@@ -1402,6 +1419,15 @@ function isKnownSerial(serial) {
       if (elToday) elToday.textContent = data.todayCount || 0;
       if (elWeek) elWeek.textContent = data.weeklyCount || 0;
       if (elMonth) elMonth.textContent = data.monthlyCount || 0;
+      const elY = document.getElementById('ws-yesterday'); if (elY) elY.textContent = data.yesterdayCount || 0;
+      const elDB = document.getElementById('ws-daybefore'); if (elDB) elDB.textContent = data.dayBeforeCount || 0;
+      const elLW = document.getElementById('ws-lastweek'); if (elLW) elLW.textContent = data.lastWeekCount || 0;
+      const elLM = document.getElementById('ws-lastmonth'); if (elLM) elLM.textContent = data.lastMonthCount || 0;
+      const elTotal = document.getElementById('ws-total'); if (elTotal) {
+        let tot = 0; const pm = data.perMachine || {}; for (const k in pm) tot += pm[k];
+        elTotal.textContent = tot;
+      }
+      window._wsStatsData = data;
       // Store recentScans for history filtering
       if (data.recentScans) {
         window._workerScans = data.recentScans;
@@ -1460,6 +1486,74 @@ function isKnownSerial(serial) {
       '</div>';
     }).join('');
     if (totalEl) totalEl.textContent = 'Total: ' + total + ' scan' + (total === 1 ? '' : 's') + ' this month';
+  }
+
+
+  // Share stats via WhatsApp to office number
+  function wsShareStats() {
+    if (!wrSelectedWorker) { showToast('Select worker first'); return; }
+    const data = window._wsStatsData;
+    if (!data) { showToast('Stats not loaded yet'); return; }
+    
+    function pmToList(pm) {
+      if (!pm || Object.keys(pm).length === 0) return '  (none)';
+      return Object.entries(pm).sort((a,b) => b[1]-a[1]).map(e => '  ' + e[0] + ': ' + e[1]).join('\n');
+    }
+    function pmTotal(pm) {
+      if (!pm) return 0;
+      return Object.values(pm).reduce((s, v) => s + v, 0);
+    }
+    
+    // Compute this month per-machine from recentScans
+    const monthPrefix = new Date().toISOString().substring(0, 7);
+    const pmThisMonth = {};
+    (data.recentScans || []).forEach(s => {
+      if (s.date && s.date.substring(0, 7) === monthPrefix) {
+        pmThisMonth[s.machine] = (pmThisMonth[s.machine] || 0) + 1;
+      }
+    });
+    
+    let msg = 'KM Wire - Worker Summary\n';
+    msg += '\nWorker: ' + wrSelectedWorker;
+    msg += '\n';
+    msg += '\nThis Week (' + (data.weekStart || '') + ' to ' + (data.weekEnd || '') + '):';
+    msg += '\n' + pmToList(data.perMachineThisWeek);
+    msg += '\n  Total: ' + pmTotal(data.perMachineThisWeek);
+    msg += '\n';
+    msg += '\nLast Week (' + (data.lastWeekStart || '') + ' to ' + (data.lastWeekEnd || '') + '):';
+    msg += '\n' + pmToList(data.perMachineLastWeek);
+    msg += '\n  Total: ' + pmTotal(data.perMachineLastWeek);
+    msg += '\n';
+    msg += '\nThis Month (' + (data.thisMonthName || '') + '):';
+    msg += '\n' + pmToList(pmThisMonth);
+    msg += '\n  Total: ' + pmTotal(pmThisMonth);
+    msg += '\n';
+    msg += '\nLast Month (' + (data.lastMonthName || '') + '):';
+    msg += '\n' + pmToList(data.perMachineLastMonth);
+    msg += '\n  Total: ' + pmTotal(data.perMachineLastMonth);
+    msg += '\n';
+    
+    // Custom range if dates selected
+    const fromVal = document.getElementById('ws-from') ? document.getElementById('ws-from').value : '';
+    const toVal = document.getElementById('ws-to') ? document.getElementById('ws-to').value : '';
+    if (fromVal && toVal) {
+      const pmCustom = {};
+      (data.recentScans || []).forEach(s => {
+        if (s.date && s.date >= fromVal && s.date <= toVal) {
+          pmCustom[s.machine] = (pmCustom[s.machine] || 0) + 1;
+        }
+      });
+      msg += '\nCustom Range (' + fromVal + ' to ' + toVal + '):';
+      msg += '\n' + pmToList(pmCustom);
+      msg += '\n  Total: ' + pmTotal(pmCustom);
+      msg += '\n';
+    }
+    
+    msg += '\n- Sent from KM Wire Worker App';
+    
+    // Open WhatsApp with pre-filled message to office number
+    const url = 'https://wa.me/919998299902?text=' + encodeURIComponent(msg);
+    window.open(url, '_blank');
   }
 
 // History filter state
@@ -1812,11 +1906,10 @@ function wsRenderDailyChart() {
     if (typeof window._workerScans !== 'undefined' && window._workerScans) {
       list = window._workerScans.map(s => ({serial:s.serial, type:s.machine, date:s.date, status:'synced', worker:s.worker}));
     }
-    // Apply filter: 'my' shows only this worker, 'all' shows everyone
-    if (wrHistoryFilter === 'my' && wrSelectedWorker) {
-      list = list.filter(i => !i.worker || i.worker === wrSelectedWorker);
+    // Only show this worker's scans (strict match)
+    if (wrSelectedWorker) {
+      list = list.filter(i => i.worker === wrSelectedWorker);
     }
-    // 'all' mode: show everything (no filter)
     
     // Group by date
     const grouped={};

@@ -278,10 +278,9 @@
       <!-- Wiring header actions -->
       <div id="headerWiring" style="display:flex;align-items:center;gap:0.25rem;">
         <span id="wr-sync-time-h" style="font-size:0.6rem;color:var(--text-sub);font-weight:700;text-transform:uppercase;">—</span>
-        <button id="wr-zoom-btn" class="wr-icon-btn" onclick="wrToggleZoom()" style="width:30px;height:30px;font-size:0.75rem;">1x</button>
         <button id="wr-flash-btn" class="wr-icon-btn" onclick="wrToggleFlash()" style="width:30px;height:30px;font-size:0.8rem;">🔦</button>
         <button class="wr-icon-btn" onclick="wrRunSync()" id="wr-sync-btn" style="width:30px;height:30px;font-size:0.8rem;">🔄</button>
-        <button class="wr-icon-btn" onclick="wrToggleHistory()" style="width:30px;height:30px;font-size:0.8rem;">📜</button>
+        <button onclick="wrToggleHistory()" style="height:28px;font-size:0.62rem;font-weight:800;color:#ef4444;border:1.5px solid #ef4444;border-radius:14px;padding:0 0.6rem;background:rgba(239,68,68,0.08);cursor:pointer;letter-spacing:0.3px;">HISTORY</button>
       </div>
     </div>
   </header>
@@ -308,32 +307,6 @@
 
     <!-- WIRING VIEW -->
     <div id="view-wiring" class="view active">
-    <!-- WORKER STATS CARD -->
-    <div class="wr-stats-card" style="background:var(--bg-card);border-radius:12px;padding:0.8rem;margin:0.5rem 0;">
-      <div style="font-size:0.7rem;font-weight:700;color:var(--text-sub);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.5rem;">My Scans</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.5rem;">
-        <div style="text-align:center;background:var(--bg-input);border-radius:8px;padding:0.5rem;">
-          <div style="font-size:1.3rem;font-weight:800;color:var(--orange);" id="ws-today">0</div>
-          <div style="font-size:0.6rem;color:var(--text-sub);font-weight:700;">Today</div>
-        </div>
-        <div style="text-align:center;background:var(--bg-input);border-radius:8px;padding:0.5rem;">
-          <div style="font-size:1.3rem;font-weight:800;color:#22c55e;" id="ws-week">0</div>
-          <div style="font-size:0.6rem;color:var(--text-sub);font-weight:700;">This Week</div>
-        </div>
-        <div style="text-align:center;background:var(--bg-input);border-radius:8px;padding:0.5rem;">
-          <div style="font-size:1.3rem;font-weight:800;color:#3b82f6;" id="ws-month">0</div>
-          <div style="font-size:0.6rem;color:var(--text-sub);font-weight:700;">This Month</div>
-        </div>
-      </div>
-      <!-- Custom date range -->
-      <div style="display:flex;gap:0.4rem;margin-top:0.6rem;align-items:center;">
-        <input type="date" id="ws-from" style="flex:1;background:var(--bg-input);border:1px solid var(--border);border-radius:6px;padding:0.4rem;font-size:0.7rem;color:var(--text);font-family:Roboto;">
-        <span style="font-size:0.7rem;color:var(--text-sub);">to</span>
-        <input type="date" id="ws-to" style="flex:1;background:var(--bg-input);border:1px solid var(--border);border-radius:6px;padding:0.4rem;font-size:0.7rem;color:var(--text);font-family:Roboto;">
-        <button onclick="wsFetchCustom()" style="background:var(--orange);color:white;border:none;border-radius:6px;padding:0.4rem 0.6rem;font-size:0.7rem;font-weight:700;cursor:pointer;">Go</button>
-      </div>
-      <div id="ws-custom-result" style="text-align:center;margin-top:0.4rem;font-size:0.8rem;font-weight:700;color:#af52de;display:none;"></div>
-    </div>
 
       <div class="wiring-camera">
         <div id="wr-reader"></div>
@@ -391,14 +364,54 @@
     </div>
   </div>
 
-  <!-- Wiring History Modal -->
+  <!-- Wiring History Modal (with stats + charts) -->
   <div id="wr-history-modal">
     <div class="wr-modal-header">
-      <span class="wr-modal-title">⚡ Wiring History</span>
-      <button class="wr-modal-close" onclick="wrToggleHistory()">×</button>
+      <span class="wr-modal-title" style="color:#1c1c1e;">My Scans</span>
+      <button class="wr-modal-close" onclick="wrToggleHistory()" style="color:#f97316;font-size:1.5rem;background:none;border:none;cursor:pointer;padding:0 0.3rem;">×</button>
     </div>
-    <div class="wr-modal-body">
-      <div id="wr-history-list"></div>
+    <div class="wr-modal-body" style="overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;">
+      
+      <!-- Stats Summary -->
+      <div style="background:#fff;border-radius:12px;padding:0.8rem;margin:0.5rem 0;box-shadow:0 1px 3px rgba(0,0,0,0.06);">
+        <div style="font-size:0.65rem;font-weight:800;color:#8e8e93;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.5rem;">Summary</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.4rem;">
+          <div style="text-align:center;background:#fff3e0;border-radius:8px;padding:0.5rem 0.3rem;">
+            <div style="font-size:1.4rem;font-weight:800;color:#f97316;" id="ws-today">0</div>
+            <div style="font-size:0.55rem;color:#8e8e93;font-weight:700;text-transform:uppercase;">Today</div>
+          </div>
+          <div style="text-align:center;background:#e8f5e9;border-radius:8px;padding:0.5rem 0.3rem;">
+            <div style="font-size:1.4rem;font-weight:800;color:#22c55e;" id="ws-week">0</div>
+            <div style="font-size:0.55rem;color:#8e8e93;font-weight:700;text-transform:uppercase;">This Week</div>
+          </div>
+          <div style="text-align:center;background:#e3f2fd;border-radius:8px;padding:0.5rem 0.3rem;">
+            <div style="font-size:1.4rem;font-weight:800;color:#3b82f6;" id="ws-month">0</div>
+            <div style="font-size:0.55rem;color:#8e8e93;font-weight:700;text-transform:uppercase;">This Month</div>
+          </div>
+        </div>
+        <!-- Custom date range -->
+        <div style="display:flex;gap:0.3rem;margin-top:0.6rem;align-items:center;">
+          <input type="date" id="ws-from" style="flex:1;background:#f5f5f7;border:1px solid #e0e0e0;border-radius:6px;padding:0.35rem;font-size:0.65rem;color:#1c1c1e;font-family:Roboto;color-scheme:light;">
+          <span style="font-size:0.65rem;color:#8e8e93;font-weight:600;">to</span>
+          <input type="date" id="ws-to" style="flex:1;background:#f5f5f7;border:1px solid #e0e0e0;border-radius:6px;padding:0.35rem;font-size:0.65rem;color:#1c1c1e;font-family:Roboto;color-scheme:light;">
+          <button onclick="wsFetchCustom()" style="background:#f97316;color:white;border:none;border-radius:6px;padding:0.35rem 0.5rem;font-size:0.65rem;font-weight:700;cursor:pointer;">Go</button>
+        </div>
+        <div id="ws-custom-result" style="text-align:center;margin-top:0.4rem;font-size:0.75rem;font-weight:700;color:#af52de;display:none;"></div>
+      </div>
+
+      <!-- Per-Machine Breakdown Chart -->
+      <div style="background:#fff;border-radius:12px;padding:0.8rem;margin:0.5rem 0;box-shadow:0 1px 3px rgba(0,0,0,0.06);">
+        <div style="font-size:0.65rem;font-weight:800;color:#8e8e93;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.5rem;">By Machine (This Month)</div>
+        <div id="ws-machine-chart" style="display:flex;flex-direction:column;gap:0.35rem;"></div>
+        <div id="ws-total-all" style="text-align:center;margin-top:0.5rem;font-size:0.7rem;font-weight:700;color:#1c1c1e;">Total: 0</div>
+      </div>
+
+      <!-- History List -->
+      <div style="background:#fff;border-radius:12px;padding:0.8rem;margin:0.5rem 0;box-shadow:0 1px 3px rgba(0,0,0,0.06);">
+        <div style="font-size:0.65rem;font-weight:800;color:#8e8e93;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.3rem;">Recent Scans</div>
+        <div id="wr-history-list"></div>
+      </div>
+
     </div>
   </div>
 
@@ -1394,6 +1407,8 @@ function isKnownSerial(serial) {
         window._workerScans = data.recentScans;
         wrRenderHistory(); // re-render with server data
       }
+      // Render per-machine chart
+      wsRenderMachineChart(data.perMachine || {});
     } catch(e) {
       console.error('wsFetchStats error:', e);
     }
@@ -1415,6 +1430,35 @@ function isKnownSerial(serial) {
     } catch(e) {
       resultEl.textContent = 'Error: ' + e.message;
     }
+  }
+
+
+  // Render per-machine bar chart (CSS-based, no library)
+  function wsRenderMachineChart(perMachine) {
+    const chart = document.getElementById('ws-machine-chart');
+    const totalEl = document.getElementById('ws-total-all');
+    if (!chart) return;
+    const entries = Object.entries(perMachine).sort((a, b) => b[1] - a[1]);
+    if (entries.length === 0) {
+      chart.innerHTML = '<div style="text-align:center;padding:0.8rem;color:#8e8e93;font-size:0.75rem;">No data yet</div>';
+      if (totalEl) totalEl.textContent = 'Total: 0';
+      return;
+    }
+    const maxVal = Math.max(...entries.map(e => e[1]));
+    const total = entries.reduce((s, e) => s + e[1], 0);
+    const colors = ['#f97316','#3b82f6','#22c55e','#af52de','#ef4444','#f59e0b','#06b6d4','#ec4899'];
+    chart.innerHTML = entries.map((e, i) => {
+      const pct = Math.round((e[1] / maxVal) * 100);
+      const color = colors[i % colors.length];
+      return '<div style="display:flex;align-items:center;gap:0.4rem;">' +
+        '<span style="width:50px;font-size:0.65rem;font-weight:700;color:#1c1c1e;flex-shrink:0;">' + e[0] + '</span>' +
+        '<div style="flex:1;height:18px;background:#f5f5f7;border-radius:4px;overflow:hidden;">' +
+          '<div style="height:100%;width:' + pct + '%;background:' + color + ';border-radius:4px;transition:width 0.4s;"></div>' +
+        '</div>' +
+        '<span style="width:24px;text-align:right;font-size:0.7rem;font-weight:800;color:' + color + ';">' + e[1] + '</span>' +
+      '</div>';
+    }).join('');
+    if (totalEl) totalEl.textContent = 'Total: ' + total + ' scan' + (total === 1 ? '' : 's') + ' this month';
   }
 
 // ==================== WORKER FUNCTIONS ====================

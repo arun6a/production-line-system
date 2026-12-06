@@ -571,12 +571,42 @@ function getWorkerStats(params) {
     const weekEndStr = formatDate(weekEnd);
     const monthPrefix = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
     
+    // Yesterday
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    const yesterdayStr = formatDate(yesterday);
+    
+    // 2 days ago
+    const dayBefore = new Date(now);
+    dayBefore.setDate(now.getDate() - 2);
+    const dayBeforeStr = formatDate(dayBefore);
+    
+    // Last week (Mon-Sat)
+    let lastWeekStart = new Date(weekStart);
+    lastWeekStart.setDate(weekStart.getDate() - 7);
+    let lastWeekEnd = new Date(weekStart);
+    lastWeekEnd.setDate(weekStart.getDate() - 1);
+    const lastWeekStartStr = formatDate(lastWeekStart);
+    const lastWeekEndStr = formatDate(lastWeekEnd);
+    
+    // Last month
+    const lastMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const lastMonthPrefix = lastMonthDate.getFullYear() + '-' + String(lastMonthDate.getMonth() + 1).padStart(2, '0');
+    const lastMonthName = lastMonthDate.toLocaleDateString('en', { month: 'long', year: 'numeric' });
+    const thisMonthName = now.toLocaleDateString('en', { month: 'long', year: 'numeric' });
+    
     const fromDate = params.fromDate || '';
     const toDate = params.toDate || '';
     
-    let todayCount = 0, weeklyCount = 0, monthlyCount = 0, customRangeCount = 0;
+    let todayCount = 0, yesterdayCount = 0, dayBeforeCount = 0;
+    let weeklyCount = 0, lastWeekCount = 0;
+    let monthlyCount = 0, lastMonthCount = 0;
+    let customRangeCount = 0;
     const perMachine = {};
-    const recentScans = [];  // for worker-specific history
+    const perMachineThisWeek = {};
+    const perMachineLastWeek = {};
+    const perMachineLastMonth = {};
+    const recentScans = [];
     
     for (let i = 1; i < allData.length; i++) {
       const rowWorker = (allData[i][workerCol] || '').toString().trim();
@@ -585,7 +615,6 @@ function getWorkerStats(params) {
       const rowDate = formatDate(allData[i][0]);
       if (!rowDate) continue;
       
-      // Find which machine column has data
       for (let j = 1; j < headers.length; j++) {
         if (j === workerCol) continue;
         if (isJunkColumn(headers[j])) continue;
@@ -595,11 +624,26 @@ function getWorkerStats(params) {
           perMachine[machine] = (perMachine[machine] || 0) + 1;
           
           if (rowDate === today) todayCount++;
-          if (rowDate >= weekStartStr && rowDate <= weekEndStr) weeklyCount++;
-          if (rowDate.substring(0, 7) === monthPrefix) monthlyCount++;
+          if (rowDate === yesterdayStr) yesterdayCount++;
+          if (rowDate === dayBeforeStr) dayBeforeCount++;
+          
+          if (rowDate >= weekStartStr && rowDate <= weekEndStr) {
+            weeklyCount++;
+            perMachineThisWeek[machine] = (perMachineThisWeek[machine] || 0) + 1;
+          }
+          if (rowDate >= lastWeekStartStr && rowDate <= lastWeekEndStr) {
+            lastWeekCount++;
+            perMachineLastWeek[machine] = (perMachineLastWeek[machine] || 0) + 1;
+          }
+          if (rowDate.substring(0, 7) === monthPrefix) {
+            monthlyCount++;
+          }
+          if (rowDate.substring(0, 7) === lastMonthPrefix) {
+            lastMonthCount++;
+            perMachineLastMonth[machine] = (perMachineLastMonth[machine] || 0) + 1;
+          }
           if (fromDate && toDate && rowDate >= fromDate && rowDate <= toDate) customRangeCount++;
           
-          // Add to recent scans (for history display)
           recentScans.push({
             serial: cellVal,
             machine: machine,
@@ -617,15 +661,26 @@ function getWorkerStats(params) {
     return jsonResponse({
       workerName: workerName,
       todayCount: todayCount,
+      yesterdayCount: yesterdayCount,
+      dayBeforeCount: dayBeforeCount,
       weeklyCount: weeklyCount,
+      lastWeekCount: lastWeekCount,
       monthlyCount: monthlyCount,
+      lastMonthCount: lastMonthCount,
       customRangeCount: customRangeCount,
       customRangeFrom: fromDate,
       customRangeTo: toDate,
       weekStart: weekStartStr,
       weekEnd: weekEndStr,
+      lastWeekStart: lastWeekStartStr,
+      lastWeekEnd: lastWeekEndStr,
+      thisMonthName: thisMonthName,
+      lastMonthName: lastMonthName,
       perMachine: perMachine,
-      recentScans: recentScans.slice(0, 100)  // last 100 scans
+      perMachineThisWeek: perMachineThisWeek,
+      perMachineLastWeek: perMachineLastWeek,
+      perMachineLastMonth: perMachineLastMonth,
+      recentScans: recentScans.slice(0, 500)
     });
   } catch (e) {
     return jsonResponse({ error: e.toString() });

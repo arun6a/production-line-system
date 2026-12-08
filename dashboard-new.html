@@ -16,6 +16,8 @@
             --color-wiring: #ff9500;
             --color-assembly: #5ac8fa;
             --color-dispatch: #5856d6;
+            --color-complaint: #ef4444;
+            --color-courier: #06b6d4;
             --color-pickup: #34c759;
             --color-error: #ff3b30;
             --color-success: #34c759;
@@ -95,6 +97,16 @@
         .fill-dispatch { background: var(--color-dispatch); box-shadow: 0 0 8px rgba(88, 86, 214, 0.4); }
         .fill-wiring { background: var(--color-wiring); box-shadow: 0 0 8px rgba(255, 149, 0, 0.4); }
         .fill-assembly { background: var(--color-assembly); box-shadow: 0 0 8px rgba(90, 200, 250, 0.4); }
+        .fill-complaint { background: var(--color-complaint); box-shadow: 0 0 8px rgba(239, 68, 68, 0.4); }
+        .fill-courier { background: var(--color-courier); box-shadow: 0 0 8px rgba(6, 182, 212, 0.4); }
+        .pipe-complaint.active { border-color: var(--color-complaint); color: var(--color-complaint); }
+        .pipe-courier.active { border-color: var(--color-courier); color: var(--color-courier); }
+        .stage-complaint { background: rgba(239,68,68,0.15); color: var(--color-complaint); }
+        .stage-courier { background: rgba(6,182,212,0.15); color: var(--color-courier); }
+        .complaint-tag { background: rgba(239,68,68,0.12); color: var(--color-complaint); }
+        .courier-tag { background: rgba(6,182,212,0.12); color: var(--color-courier); }
+        .list-thumb { width: 40px; height: 40px; border-radius: 6px; object-fit: cover; margin-right: 8px; flex-shrink: 0; cursor: zoom-in; }
+        .item-with-thumb { display: flex; align-items: flex-start; }
 
         /* --- Layout --- */
         #main-view { padding: 20px; padding-top: 25px; max-width: 600px; margin: 0 auto; }
@@ -142,7 +154,7 @@
         .alert-meta { font-size: 10px; color: var(--sub); margin-top: 6px; }
 
         /* --- Pipeline Card --- */
-        .pipeline-card { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 15px; }
+        .pipeline-card { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 15px; }
         .pipe-item { background: white; border-radius: 16px; padding: 12px; text-align: center; border: 1px solid var(--border); position: relative; overflow: hidden; transition: all 0.2s; cursor: pointer; }
         .pipe-item.active { border-width: 2px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
         .pipe-label { font-size: 9px; font-weight: 800; text-transform: uppercase; margin-bottom: 4px; color: var(--sub); }
@@ -406,6 +418,14 @@
                     <div class="pipe-label">Wiring</div>
                     <div class="pipe-count" id="today-wiring-val">0</div>
                 </div>
+                <div class="pipe-item pipe-complaint" onclick="setStage('complaint', this)">
+                    <div class="pipe-label">Complaint</div>
+                    <div class="pipe-count" id="today-complaint-val">0</div>
+                </div>
+                <div class="pipe-item pipe-courier" onclick="setStage('courier', this)">
+                    <div class="pipe-label">Courier</div>
+                    <div class="pipe-count" id="today-courier-val">0</div>
+                </div>
             </div>
 
             <div class="stats-grid special-goals">
@@ -567,10 +587,13 @@
             wiring: `https://docs.google.com/spreadsheets/d/19y16Nu7GdYPN0DdTZId2bfoBn4jSmV5ZVHXSkdDdcRY/export?format=csv`,
             assembly: `https://docs.google.com/spreadsheets/d/1vYAuJxLY3DXoTf_5Pbvin1zwA6L8N4pNOhy180ag4p0/export?format=csv`,
             stock: `https://docs.google.com/spreadsheets/d/1nsLwfGbA_rVtdZxn9fSzW9_2o9JAT0OGVWwrO-vv2sQ/export?format=csv&gid=0`,
-            machinesUrl: `https://script.google.com/macros/s/AKfycbxhC68ObyS_Z3swzMh0NjWgd9Qs2W3pOGu2HKjQRA5LIfXH_LHx_mEDyYFnCo-OxwNe/exec?action=readMachines`
+            machinesUrl: `https://script.google.com/macros/s/AKfycbxhC68ObyS_Z3swzMh0NjWgd9Qs2W3pOGu2HKjQRA5LIfXH_LHx_mEDyYFnCo-OxwNe/exec?action=readMachines`,
+            complaintApi: 'https://script.google.com/macros/s/AKfycbyUrhQM_7tip-hihlTKsna34TcmWRscxvEVKfJeajrRQDJbsUZWhFJyf6rIfjFHrhDUZg/exec',
+            courierApi: 'https://script.google.com/macros/s/AKfycbwVqGVXXaoIDGqXftU07oimRW_XysGPxXm2RRpAkDBefxL3cvG4FKiPdDZR2b8Dqks1XA/exec',
+            tgToken: '7801890257:AAGnOw2gbplPToKKJLLtwzDz6SHj2GLkCb4'
         };
 
-        const DB = { wiring: [], assembly: [], dispatch: [], stock: [] };
+        const DB = { wiring: [], assembly: [], dispatch: [], stock: [], complaint: [], courier: [] };
         const SERIAL_MAP = {}; 
         let PENDING_ASSEMBLY_DATA = []; 
         
@@ -930,6 +953,17 @@ function isKnownSerial(serial) {
                 DB.assembly = parseProductionSheet(aText, 'assembly');
                 DB.dispatch = parseDispatchCSV(dText);
                 DB.stock = parseBaseStockCSV(sText);
+                // Fetch complaint + courier data from their APIs
+                try {
+                    const cRes = await fetch(CONFIG.complaintApi + '?action=getAll&t=' + Date.now());
+                    const cData = await cRes.json();
+                    DB.complaint = (Array.isArray(cData) ? cData : (cData.records || [])).map(r => parseComplaintRecord(r));
+                } catch(e) { console.warn('Complaint fetch failed:', e); DB.complaint = []; }
+                try {
+                    const crRes = await fetch(CONFIG.courierApi + '?action=list_all&t=' + Date.now());
+                    const crData = await crRes.json();
+                    DB.courier = (crData.records || (Array.isArray(crData) ? crData : [])).map(r => parseCourierRecord(r));
+                } catch(e) { console.warn('Courier fetch failed:', e); DB.courier = []; }
                 updatePerformance(); calculatePendingAssembly(); calculateLiveStock(); updateWeeklyProgress(); updateGoalCards(); updateWorkdayPreview(); updateMonthlyStats(); checkBanners();
                 generateSafeSmartAlerts(); renderNotificationPanel();
                 setStage('dispatch', document.querySelector('.pipe-dispatch'));
@@ -966,6 +1000,104 @@ function isKnownSerial(serial) {
         // ==========================================
         // PARSING LOGIC
         // ==========================================
+        function parseComplaintRecord(r) {
+            const dateObj = r.createdAt ? new Date(r.createdAt) : new Date(2000,0,1);
+            const phone = String(r.phone || '').replace(/[^0-9]/g, '').slice(-10);
+            const imgs = [r.imageUrl, r.imageUrl2, r.imageUrl3].filter(u => u && u.toString().trim());
+            return {
+                id: 'complaint-' + r.id,
+                stage: 'complaint',
+                serial: phone || r.id,
+                type: 'complaint',
+                customer: r.machineType || 'Unknown',
+                invoice: r.status || 'Open',
+                dateObj: dateObj,
+                dateStr: dateObj.toLocaleDateString('en-GB'),
+                raw: ((r.phone||'')+' '+r.machineType+' '+(r.problem||'')+' '+(r.status||'')+' '+(r.resolutionMethod||'')+' '+(r.resolutionNote||'')+' '+(r.details||'')+' '+r.id).toLowerCase(),
+                complaintPhone: phone,
+                complaintProblem: r.problem || '',
+                complaintStatus: r.status || 'Open',
+                complaintMachine: r.machineType || 'Unknown',
+                complaintResolution: r.resolutionMethod || '',
+                complaintNotes: r.resolutionNote || '',
+                complaintDetails: r.details || '',
+                complaintImages: imgs,
+                complaintId: r.id
+            };
+        }
+
+        function parseCourierRecord(r) {
+            const dateObj = r.timestamp ? new Date(r.timestamp) : (r.date ? new Date(r.date) : new Date(2000,0,1));
+            const imgs = [r.label_image_url, r.item_image_url, r.box_image_url, r.extra_image_url].filter(u => u && u.toString().trim());
+            return {
+                id: 'courier-' + (r.id || ''),
+                stage: 'courier',
+                serial: r.tracking_no || r.invoice_no || r.id || '',
+                type: 'courier',
+                customer: r.courier || 'Unknown',
+                invoice: r.invoice_no || 'N/A',
+                dateObj: dateObj,
+                dateStr: dateObj.toLocaleDateString('en-GB'),
+                raw: ((r.courier||'')+' '+(r.from_name||'')+' '+(r.to_name||'')+' '+(r.items||'')+' '+(r.invoice_no||'')+' '+(r.tracking_no||'')+' '+(r.barcodes||'')+' '+(r.notes||'')+' '+(r.id||'')).toLowerCase(),
+                courierName: r.courier || 'Unknown',
+                courierFrom: r.from_name || '',
+                courierTo: r.to_name || '',
+                courierItems: r.items || '',
+                courierInvoice: r.invoice_no || '',
+                courierTracking: r.tracking_no || '',
+                courierBarcodes: r.barcodes || '',
+                courierImages: imgs,
+                courierId: r.id || ''
+            };
+        }
+
+        // Resolve TG_FILE_ID image URLs
+        const _imgCache = {};
+        async function resolveTgImage(url) {
+            if (!url) return null;
+            url = url.toString().trim();
+            if (url.startsWith('http')) return url;
+            if (url.startsWith('data:')) return url;
+            if (_imgCache[url]) return _imgCache[url];
+            if (url.startsWith('TG_FILE_ID:') || url.startsWith('fileid:')) {
+                const fid = url.replace(/^(TG_FILE_ID:|fileid:)/, '');
+                try {
+                    const r = await fetch('https://api.telegram.org/bot' + CONFIG.tgToken + '/getFile?file_id=' + fid);
+                    const d = await r.json();
+                    if (d.ok) { const u = 'https://api.telegram.org/file/bot' + CONFIG.tgToken + '/' + d.result.file_path; _imgCache[url] = u; return u; }
+                } catch(e) {}
+            }
+            return null;
+        }
+
+        function openImageLightbox(url) {
+            const lb = document.createElement('div');
+            lb.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:9999;display:flex;align-items:center;justify-content:center;cursor:zoom-out;';
+            lb.innerHTML = '<div style="color:white;font-size:0.8rem;">Loading...</div>';
+            lb.onclick = () => lb.remove();
+            document.body.appendChild(lb);
+            resolveTgImage(url).then(u => {
+                if (u) { lb.innerHTML = '<img src="'+u+'" style="max-width:95%;max-height:90vh;border-radius:8px;">'; }
+                else { lb.innerHTML = '<div style="color:#ef4444;font-size:0.8rem;">Could not load image</div>'; setTimeout(()=>lb.remove(),2000); }
+            });
+        }
+
+        // Load thumbnail async
+        function loadThumbAsync(thumbId, url) {
+            const el = document.getElementById(thumbId);
+            if (!el) return;
+            resolveTgImage(url).then(u => {
+                if (u && el) {
+                    el.innerHTML = '';
+                    el.style.background = 'transparent';
+                    const img = document.createElement('img');
+                    img.src = u; img.className = 'list-thumb'; img.style.margin = '0';
+                    img.onclick = (e) => { e.stopPropagation(); openImageLightbox(url); };
+                    el.appendChild(img);
+                }
+            });
+        }
+
         function parseDate(s) { if (!s) return new Date(2000, 0, 1); const p = s.toString().split(/[\/\-]/); if (p.length < 3) return new Date(2000, 0, 1); let date; if (p[0].length === 4) date = new Date(p[0], p[1]-1, p[2]); else date = new Date(p[2], p[1]-1, p[0]); const now = new Date(); if (date.getFullYear() < 2010 || date.getFullYear() > now.getFullYear() + 1) return new Date(2000, 0, 1); return date; }
         function parseBaseStockCSV(text) { const rows = text.split('\n').slice(1); const data = []; rows.forEach(row => { if(!row.trim()) return; const cells = row.split(',').map(c => c.trim()); if(cells.length >= 4) { data.push({ name: cells[0], current: parseInt(cells[1]) || 0, min: parseInt(cells[2]) || 0, prepared: parseInt(cells[3]) || 0 }); } }); return data; }
 
@@ -1128,10 +1260,10 @@ function isKnownSerial(serial) {
         function setStage(stage, el) { currentStage = stage; document.querySelectorAll('.pipe-item').forEach(i => i.classList.remove('active')); if(el) el.classList.add('active'); $('search-box').value = ''; document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active')); $('default-filter').classList.add('active'); applyFilter('today', $('default-filter')); }
         function getCalendarWeekDates(now) { const startOfThisWeek = new Date(now); startOfThisWeek.setHours(0,0,0,0); startOfThisWeek.setDate(now.getDate() - now.getDay()); const startOfLastWeek = new Date(startOfThisWeek); startOfLastWeek.setDate(startOfThisWeek.getDate() - 7); const endOfLastWeek = new Date(startOfLastWeek); endOfLastWeek.setDate(startOfLastWeek.getDate() + 6); endOfLastWeek.setHours(23,59,59,999); return { startOfThisWeek, startOfLastWeek, endOfLastWeek }; }
         function getFilterCount(arr, mode, now) { const { startOfThisWeek, startOfLastWeek, endOfLastWeek } = getCalendarWeekDates(now); return arr.filter(i => { if(mode === 'all') return true; if(!i.dateObj) return false; const d = new Date(i.dateObj); d.setHours(0,0,0,0); if(mode === 'today') return d.getTime() === now.getTime(); if(mode === 'yesterday') { let y = new Date(now); y.setDate(y.getDate()-1); return d.getTime() === y.getTime(); } if(mode === '2days') { let d2 = new Date(now); d2.setDate(now.getDate()-2); return d.getTime() === d2.getTime(); } if(mode === 'week') return i.dateObj >= startOfThisWeek; if(mode === 'lastweek') return i.dateObj >= startOfLastWeek && i.dateObj <= endOfLastWeek; if(mode === 'month') return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); if(mode === 'lastmonth') { let lm = new Date(now); lm.setMonth(now.getMonth()-1); return d.getMonth() === lm.getMonth() && d.getFullYear() === lm.getFullYear(); } return true; }).length; }
-        function applyFilter(mode, btn) { if(btn) { document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); } const now = new Date(); now.setHours(0,0,0,0); $('today-dispatch-val').innerText = getFilterCount(DB.dispatch, mode, now); $('today-assembly-val').innerText = getFilterCount(DB.assembly, mode, now); $('today-wiring-val').innerText = getFilterCount(DB.wiring, mode, now); const { startOfThisWeek, startOfLastWeek, endOfLastWeek } = getCalendarWeekDates(now); const data = DB[currentStage]; filteredData = data.filter(i => { if(mode === 'all') return true; if(!i.dateObj) return false; const d = new Date(i.dateObj); d.setHours(0,0,0,0); if(mode === 'today') return d.getTime() === now.getTime(); if(mode === 'yesterday') { let y = new Date(now); y.setDate(y.getDate()-1); return d.getTime() === y.getTime(); } if(mode === '2days') { let d2 = new Date(now); d2.setDate(now.getDate()-2); return d.getTime() === d2.getTime(); } if(mode === 'week') return i.dateObj >= startOfThisWeek; if(mode === 'lastweek') return i.dateObj >= startOfLastWeek && i.dateObj <= endOfLastWeek; if(mode === 'month') return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); if(mode === 'lastmonth') { let lm = new Date(now); lm.setMonth(now.getMonth()-1); return d.getMonth() === lm.getMonth() && d.getFullYear() === lm.getFullYear(); } return true; }).reverse(); renderList(filteredData); updateStats(); }
-        function applyCustomRange() { const s = $('range-start').value; const e = $('range-end').value; if(!s || !e) return alert("Select dates"); const start = new Date(s); start.setHours(0,0,0,0); const end = new Date(e); end.setHours(23,59,59,999); document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active')); const countRange = (arr) => arr.filter(i => i.dateObj >= start && i.dateObj <= end).length; $('today-dispatch-val').innerText = countRange(DB.dispatch); $('today-assembly-val').innerText = countRange(DB.assembly); $('today-wiring-val').innerText = countRange(DB.wiring); filteredData = DB[currentStage].filter(i => i.dateObj >= start && i.dateObj <= end).reverse(); renderList(filteredData); updateStats(); }
+        function applyFilter(mode, btn) { if(btn) { document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); } const now = new Date(); now.setHours(0,0,0,0); $('today-dispatch-val').innerText = getFilterCount(DB.dispatch, mode, now); $('today-assembly-val').innerText = getFilterCount(DB.assembly, mode, now); $('today-wiring-val').innerText = getFilterCount(DB.wiring, mode, now); $('today-complaint-val').innerText = getFilterCount(DB.complaint, mode, now); $('today-courier-val').innerText = getFilterCount(DB.courier, mode, now); const { startOfThisWeek, startOfLastWeek, endOfLastWeek } = getCalendarWeekDates(now); const data = DB[currentStage]; filteredData = data.filter(i => { if(mode === 'all') return true; if(!i.dateObj) return false; const d = new Date(i.dateObj); d.setHours(0,0,0,0); if(mode === 'today') return d.getTime() === now.getTime(); if(mode === 'yesterday') { let y = new Date(now); y.setDate(y.getDate()-1); return d.getTime() === y.getTime(); } if(mode === '2days') { let d2 = new Date(now); d2.setDate(now.getDate()-2); return d.getTime() === d2.getTime(); } if(mode === 'week') return i.dateObj >= startOfThisWeek; if(mode === 'lastweek') return i.dateObj >= startOfLastWeek && i.dateObj <= endOfLastWeek; if(mode === 'month') return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); if(mode === 'lastmonth') { let lm = new Date(now); lm.setMonth(now.getMonth()-1); return d.getMonth() === lm.getMonth() && d.getFullYear() === lm.getFullYear(); } return true; }).reverse(); renderList(filteredData); updateStats(); }
+        function applyCustomRange() { const s = $('range-start').value; const e = $('range-end').value; if(!s || !e) return alert("Select dates"); const start = new Date(s); start.setHours(0,0,0,0); const end = new Date(e); end.setHours(23,59,59,999); document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active')); const countRange = (arr) => arr.filter(i => i.dateObj >= start && i.dateObj <= end).length; $('today-dispatch-val').innerText = countRange(DB.dispatch); $('today-assembly-val').innerText = countRange(DB.assembly); $('today-wiring-val').innerText = countRange(DB.wiring); $('today-complaint-val').innerText = countRange(DB.complaint); $('today-courier-val').innerText = countRange(DB.courier); filteredData = DB[currentStage].filter(i => i.dateObj >= start && i.dateObj <= end).reverse(); renderList(filteredData); updateStats(); }
         function updateStats() { $('ss-count').innerText = filteredData.filter(x => x.type === 'SS').length; $('ms-count').innerText = filteredData.filter(x => x.type === 'MS').length; }
-        function renderList(data) { if(data.length === 0) { $('list-target').innerHTML = '<div style="padding:20px; text-align:center; color:var(--sub);">No Data</div>'; return; } $('list-target').innerHTML = data.map(i => { let tags = ''; if(i.stage === 'dispatch') { const machineName = SERIAL_MAP[i.serial] || (i.type + ' Machine'); if (machineName) tags += `<span class="tag machine-tag" style="background:${getMachineColor(machineName)}">${machineName}</span>`; if (i.hasDateIssue) tags += '<span class="tag error-tag">Date Issue</span>'; else { const cleanName = i.customer.toLowerCase().replace(/\s/g, ''); if (cleanName.includes("rajasekar") || cleanName.includes("rajashekaran")) tags += '<span class="tag export-tag">Export</span>'; else if (customerFrequency[i.customer] >= 2) tags += '<span class="tag dealer-tag">Dealer</span>'; if (i.isPickup) tags += '<span class="tag pickup-tag">Pickup</span>'; } } else { tags += `<span class="tag machine-tag" style="background:${getMachineColor(i.customer)}">${i.customer}</span>`; } return `<div class="item" onclick="openDetail('${i.id}')"><div class="tag-row">${tags}</div><div class="item-top"><div class="cust-name">${i.customer}</div><div class="item-date">${i.dateStr}</div></div><div class="item-meta"><span class="serial-tag">${i.serial}</span>${i.invoice !== 'N/A' ? `<span>#${i.invoice}</span>` : ''}</div></div>`; }).join(''); }
+        function renderList(data) { if(data.length === 0) { $('list-target').innerHTML = '<div style="padding:20px; text-align:center; color:var(--sub);">No Data</div>'; return; } $('list-target').innerHTML = data.map(i => { let tags = ''; let extraHtml = ''; if(i.stage === 'dispatch') { const machineName = SERIAL_MAP[i.serial] || (i.type + ' Machine'); if (machineName) tags += `<span class="tag machine-tag" style="background:${getMachineColor(machineName)}">${machineName}</span>`; if (i.hasDateIssue) tags += '<span class="tag error-tag">Date Issue</span>'; else { const cleanName = i.customer.toLowerCase().replace(/\s/g, ''); if (cleanName.includes("rajasekar") || cleanName.includes("rajashekaran")) tags += '<span class="tag export-tag">Export</span>'; else if (customerFrequency[i.customer] >= 2) tags += '<span class="tag dealer-tag">Dealer</span>'; if (i.isPickup) tags += '<span class="tag pickup-tag">Pickup</span>'; } } else if(i.stage === 'complaint') { tags += `<span class="tag complaint-tag">${i.complaintStatus || 'Open'}</span>`; tags += `<span class="tag machine-tag" style="background:${getMachineColor(i.customer)}">${i.customer}</span>`; if(i.complaintResolution) tags += `<span class="tag" style="background:rgba(99,102,241,0.12);color:#6366f1;">${i.complaintResolution}</span>`; const phone = i.complaintPhone || ''; extraHtml = `<div style="font-size:11px;color:var(--sub);margin-top:4px;">${phone ? '📱 '+phone+' · ' : ''}${i.complaintProblem ? i.complaintProblem.substring(0,60) : ''}</div>`; if(i.complaintImages && i.complaintImages.length > 0) { const tid = 'thumb_'+i.id; extraHtml += `<div id="${tid}" style="width:36px;height:36px;border-radius:6px;background:var(--surface);display:inline-flex;align-items:center;justify-content:center;font-size:0.6rem;color:var(--sub);margin-top:4px;cursor:pointer;" onclick="event.stopPropagation();openImageLightbox('${i.complaintImages[0].replace(/'/g,"\\'")}')">📷</div>`; setTimeout(() => loadThumbAsync('${tid}', '${i.complaintImages[0].replace(/'/g,"\\'")}'), 50); } } else if(i.stage === 'courier') { tags += `<span class="tag courier-tag">${i.courierName}</span>`; if(i.courierInvoice && i.courierInvoice !== 'N/A') tags += `<span class="tag" style="background:rgba(34,197,94,0.12);color:#22c55e;">INV: ${i.courierInvoice}</span>`; if(i.courierTracking) tags += `<span class="tag" style="background:rgba(245,158,11,0.12);color:#f59e0b;">TRK: ${i.courierTracking}</span>`; const route = (i.courierFrom || '—') + ' → ' + (i.courierTo || '—'); extraHtml = `<div style="font-size:11px;color:var(--sub);margin-top:4px;">${route}${i.courierItems ? ' · ' + i.courierItems.substring(0,40) : ''}</div>`; if(i.courierImages && i.courierImages.length > 0) { const tid = 'thumb_'+i.id; extraHtml += `<div id="${tid}" style="width:36px;height:36px;border-radius:6px;background:var(--surface);display:inline-flex;align-items:center;justify-content:center;font-size:0.6rem;color:var(--sub);margin-top:4px;cursor:pointer;" onclick="event.stopPropagation();openImageLightbox('${i.courierImages[0].replace(/'/g,"\\'")}')">📷</div>`; setTimeout(() => loadThumbAsync('${tid}', '${i.courierImages[0].replace(/'/g,"\\'")}'), 50); } } else { tags += `<span class="tag machine-tag" style="background:${getMachineColor(i.customer)}">${i.customer}</span>`; } return `<div class="item" onclick="openDetail('${i.id}')"><div class="tag-row">${tags}</div><div class="item-top"><div class="cust-name">${i.customer}</div><div class="item-date">${i.dateStr}</div></div><div class="item-meta"><span class="serial-tag">${i.serial}</span>${i.invoice !== 'N/A' ? `<span>#${i.invoice}</span>` : ''}</div>${extraHtml}</div>`; }).join(''); }
         function openDetail(id) { document.querySelector('.panel-title').innerText = "Details"; let item = DB.dispatch.find(x => x.id === id) || DB.wiring.find(x => x.id === id) || DB.assembly.find(x => x.id === id); if(!item) return; let machineName = "N/A"; if(item.stage === 'dispatch') machineName = SERIAL_MAP[item.serial] || item.type + " Machine"; let historyHtml = ''; if(item.stage === 'dispatch') { const history = DB.dispatch.filter(d => d.customer === item.customer && d.id !== item.id).sort((a,b) => b.dateObj - a.dateObj).slice(0, 5); if (history.length > 0) historyHtml = `<div class="detail-row"><span class="detail-label">Previous Purchases</span><div class="history-list">${history.map(h => `<div class="history-item"><span>${h.dateStr}</span><span>${h.serial}</span><span>#${h.invoice}</span></div>`).join('')}</div></div>`; }
             $('detail-content').innerHTML = item.stage === 'dispatch' ? `<div class="detail-row"><span class="detail-label">Date</span><div class="detail-value">${item.dateStr}</div></div><div class="detail-row"><span class="detail-label">Customer</span><div class="detail-value">${item.customer}</div></div><div class="detail-row"><span class="detail-label">Serial</span><div class="detail-value">${item.serial}</div></div><div class="detail-row"><span class="detail-label">Invoice</span><div class="detail-value">${item.invoice}</div></div><div class="detail-row"><span class="detail-label">Machine</span><div class="detail-value">${machineName}</div></div>${historyHtml}` : `<div class="detail-row"><span class="detail-label">Date</span><div class="detail-value">${item.dateStr}</div></div><div class="detail-row"><span class="detail-label">Machine</span><div class="detail-value">${item.customer}</div></div><div class="detail-row"><span class="detail-label">Serial</span><div class="detail-value">${item.serial}</div></div>`; $('panel-overlay').classList.add('active'); $('side-panel').classList.add('active'); }
         function closePanel() { $('panel-overlay').classList.remove('active'); $('side-panel').classList.remove('active'); }

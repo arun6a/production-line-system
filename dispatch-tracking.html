@@ -13,10 +13,14 @@
   .header{position:sticky;top:0;z-index:50;background:rgba(15,23,42,0.95);backdrop-filter:blur(12px);padding:max(0.75rem,env(safe-area-inset-top)) 1rem 0.75rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
   .header-title{font-size:1.05rem;font-weight:700;}
   .header-title span{color:var(--accent);}
-  .sync-btn{background:none;border:none;color:var(--sub);cursor:pointer;padding:0.35rem;border-radius:8px;}
-  .sync-btn:active{background:var(--input);}
+  .header-actions{display:flex;align-items:center;gap:0.4rem;}
+  .icon-btn{background:none;border:none;color:var(--sub);cursor:pointer;padding:0.35rem;border-radius:8px;display:flex;align-items:center;}
+  .icon-btn:active{background:var(--input);}
   .spin{animation:spin 1s linear infinite;}
   @keyframes spin{100%{transform:rotate(360deg);}}
+  .view-toggle{display:flex;gap:0.25rem;}
+  .vt-btn{background:var(--input);border:1px solid var(--border);border-radius:6px;padding:0.25rem 0.5rem;color:var(--sub);font-size:0.65rem;cursor:pointer;font-weight:600;}
+  .vt-btn.active{background:var(--accent);color:white;border-color:var(--accent);}
 
   .stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0.5rem;padding:0.75rem;}
   .stat-box{background:var(--card);border-radius:12px;padding:0.6rem 0.4rem;text-align:center;border:1px solid var(--border);}
@@ -25,24 +29,21 @@
 
   .card{background:var(--card);border-radius:14px;padding:0.8rem;margin:0.5rem 0.75rem;border:1px solid var(--border);}
   .card-title{font-size:0.7rem;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.6rem;}
-
   .chart-bars{display:flex;align-items:flex-end;gap:0.3rem;height:70px;}
   .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;}
   .bar-val{font-size:0.55rem;font-weight:800;color:var(--text);}
   .bar{width:100%;max-width:24px;border-radius:3px 3px 0 0;min-height:2px;transition:height 0.4s;}
   .bar-lbl{font-size:0.5rem;color:var(--sub);font-weight:600;}
-
   .courier-row{display:flex;align-items:center;gap:0.4rem;margin-bottom:0.3rem;}
-  .courier-name{width:60px;font-size:0.65rem;font-weight:700;flex-shrink:0;}
+  .courier-name{width:80px;font-size:0.65rem;font-weight:700;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;}
   .courier-bar-wrap{flex:1;height:16px;background:var(--input);border-radius:4px;overflow:hidden;}
   .courier-bar{height:100%;border-radius:4px;transition:width 0.4s;}
-  .courier-count{width:20px;text-align:right;font-size:0.65rem;font-weight:800;}
+  .courier-count{width:24px;text-align:right;font-size:0.65rem;font-weight:800;}
 
   .chips{display:flex;gap:0.4rem;overflow-x:auto;padding:0.5rem 0.75rem;scrollbar-width:none;}
   .chips::-webkit-scrollbar{display:none;}
   .chip{flex-shrink:0;padding:0.35rem 0.75rem;border-radius:20px;border:1px solid var(--border);background:var(--card);color:var(--sub);font-size:0.72rem;font-weight:600;cursor:pointer;}
   .chip.active{background:var(--accent);color:white;border-color:var(--accent);}
-
   .search-wrap{padding:0 0.75rem 0.5rem;position:relative;}
   .search-input{width:100%;background:var(--input);border:1px solid transparent;border-radius:10px;padding:0.6rem 0.75rem 0.6rem 2rem;color:var(--text);font-size:0.85rem;font-family:inherit;}
   .search-input:focus{outline:none;border-color:var(--accent);}
@@ -50,6 +51,8 @@
 
   .record-list{padding:0 0.75rem;}
   .date-header{font-size:0.65rem;font-weight:800;color:var(--sub);text-transform:uppercase;margin:0.75rem 0 0.4rem;padding:0.3rem 0.5rem;background:rgba(255,255,255,0.03);border-radius:6px;display:flex;justify-content:space-between;}
+
+  /* Detailed view (default) */
   .record-card{background:var(--card);border-radius:12px;padding:0.75rem;margin-bottom:0.5rem;border-left:3px solid var(--accent);cursor:pointer;transition:transform 0.15s;}
   .record-card:active{transform:scale(0.98);}
   .record-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.4rem;}
@@ -57,21 +60,52 @@
   .record-time{font-size:0.65rem;color:var(--sub);}
   .record-route{font-size:0.75rem;color:var(--text);margin-bottom:0.25rem;}
   .record-route .arrow{color:var(--sub);margin:0 0.2rem;}
-  .record-items{font-size:0.7rem;color:var(--sub);margin-bottom:0.2rem;}
+  .record-items{font-size:0.7rem;color:var(--sub);margin-bottom:0.2rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
   .record-meta{display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.3rem;}
   .meta-tag{font-size:0.6rem;padding:0.1rem 0.4rem;border-radius:4px;font-weight:600;}
   .meta-inv{background:rgba(59,130,246,0.15);color:var(--accent2);}
   .meta-track{background:rgba(34,197,94,0.15);color:var(--success);}
   .meta-barcodes{background:rgba(245,158,11,0.15);color:var(--warning);}
+  .record-thumbs{display:flex;gap:0.3rem;margin-top:0.4rem;flex-wrap:wrap;}
+  .thumb{width:48px;height:48px;border-radius:6px;object-fit:cover;background:var(--input);cursor:zoom-in;border:1px solid var(--border);}
+  .thumb-placeholder{width:48px;height:48px;border-radius:6px;background:var(--input);display:flex;align-items:center;justify-content:center;font-size:0.6rem;color:var(--sub);border:1px solid var(--border);}
+  .detail-extra{display:none;margin-top:0.5rem;padding-top:0.5rem;border-top:1px solid var(--border);font-size:0.7rem;color:var(--sub);}
+  .detail-extra.show{display:block;}
+  .detail-row{margin-bottom:0.25rem;}
+  .detail-label{font-weight:700;color:var(--text);}
+
+  /* Compact view */
+  .compact .record-card{padding:0.5rem 0.6rem;margin-bottom:0.25rem;border-left-width:2px;}
+  .compact .record-items{display:none;}
+  .compact .record-meta{display:none;}
+  .compact .record-thumbs{display:none;}
+  .compact .detail-extra{display:none !important;}
+  .compact .record-card{display:flex;align-items:center;gap:0.5rem;}
+  .compact .record-top{flex:1;margin-bottom:0;flex-direction:column;gap:0;}
+  .compact .record-courier{font-size:0.72rem;}
+  .compact .record-route{font-size:0.68rem;}
+  .compact .record-time{font-size:0.55rem;}
+
+  /* Grid view */
+  .grid-view .record-list{display:grid;grid-template-columns:repeat(2,1fr);gap:0.4rem;padding:0 0.4rem;}
+  .grid-view .record-card{padding:0.5rem;margin:0;}
+  .grid-view .record-items{display:none;}
+  .grid-view .detail-extra{display:none !important;}
+  .grid-view .record-thumbs .thumb, .grid-view .record-thumbs .thumb-placeholder{width:100%;height:60px;}
 
   .empty{text-align:center;padding:2rem;color:var(--sub);font-size:0.85rem;}
   .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-100px);background:var(--card);color:white;padding:0.6rem 1.2rem;border-radius:10px;z-index:9999;border:1px solid var(--border);transition:transform 0.3s;font-size:0.8rem;font-weight:600;}
   .toast.show{transform:translateX(-50%) translateY(0);}
-
   .loading-screen{position:fixed;inset:0;background:var(--bg);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;transition:opacity 0.5s;}
   .loading-screen.hide{opacity:0;pointer-events:none;}
   .loading-spin{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;}
   .loading-text{font-size:0.8rem;color:var(--sub);font-weight:600;}
+  .lightbox{position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:9998;display:none;justify-content:center;align-items:center;cursor:zoom-out;}
+  .lightbox.show{display:flex;}
+  .lightbox img{max-width:95%;max-height:90vh;object-fit:contain;border-radius:8px;}
+  .filter-row{display:flex;justify-content:space-between;align-items:center;padding:0 0.75rem 0.4rem;}
+  .filter-info{font-size:0.7rem;color:var(--sub);}
+  .filter-info b{color:var(--accent2);}
 </style>
 </head>
 <body>
@@ -83,9 +117,16 @@
 
 <div class="header">
   <div class="header-title">Courier Dispatch <span>Tracking</span></div>
-  <button class="sync-btn" onclick="syncAll()" id="syncBtn">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 11-6.219-8.56"/><path d="M21 3v6h-6"/></svg>
-  </button>
+  <div class="header-actions">
+    <div class="view-toggle">
+      <button class="vt-btn active" onclick="setView('detailed',this)" title="Detailed">▤</button>
+      <button class="vt-btn" onclick="setView('compact',this)" title="Compact">≡</button>
+      <button class="vt-btn" onclick="setView('grid',this)" title="Grid">▦</button>
+    </div>
+    <button class="icon-btn" onclick="syncAll()" id="syncBtn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 11-6.219-8.56"/><path d="M21 3v6h-6"/></svg>
+    </button>
+  </div>
 </div>
 
 <div class="stats-grid">
@@ -120,28 +161,35 @@
   <input type="text" class="search-input" id="searchInput" placeholder="Search courier, items, invoice, tracking..." oninput="debounceSearch()">
 </div>
 
+<div class="filter-row">
+  <div class="filter-info" id="filterInfo"></div>
+</div>
+
 <div class="record-list" id="recordList">
   <div class="empty">Loading...</div>
+</div>
+
+<div class="lightbox" id="lightbox" onclick="this.classList.remove('show')">
+  <img id="lightboxImg" src="">
 </div>
 
 <div class="toast" id="toast"></div>
 
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwVqGVXXaoIDGqXftU07oimRW_XysGPxXm2RRpAkDBefxL3cvG4FKiPdDZR2b8Dqks1XA/exec';
+const TG_TOKEN = '7801890257:AAGnOw2gbplPToKKJLLtwzDz6SHj2GLkCb4';
 let allRecords = [];
-let statsData = null;
 let currentFilter = 'all';
 let searchQuery = '';
+let currentView = 'detailed';
+const imageCache = {};
 
 function toast(msg) {
   const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
+  t.textContent = msg; t.classList.add('show');
   setTimeout(() => t.classList.remove('show'), 2000);
 }
-
-function cacheBust(url) { return url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(); }
-
+function cacheBust(url) { return url + (url.includes('?')?'&':'?') + 't=' + Date.now(); }
 async function fetchJSON(url) {
   const r = await fetch(cacheBust(url), { cache: 'no-store' });
   return r.json();
@@ -153,28 +201,26 @@ async function syncAll() {
   try {
     await Promise.all([fetchStats(), fetchRecords()]);
     toast('Synced');
-  } catch(e) {
-    toast('Sync failed: ' + e.message);
-  }
+  } catch(e) { toast('Sync failed'); }
   btn.classList.remove('spin');
 }
 
 async function fetchStats() {
   try {
     const data = await fetchJSON(API_URL + '?action=stats');
-    statsData = data;
-    renderStats(data);
-    renderChart(data.by_date || {});
-    renderCourierChart(data.by_courier || {});
-  } catch(e) {
-    console.error('Stats error:', e);
-  }
+    // FIX: stats are nested inside data.stats (response: {success:true, stats:{...}})
+    const s = data.stats || data;
+    renderStats(s);
+    renderChart(s.by_date || {});
+    renderCourierChart(s.by_courier || {});
+  } catch(e) { console.error('Stats error:', e); }
 }
 
 async function fetchRecords() {
   try {
     const data = await fetchJSON(API_URL + '?action=list_all');
-    allRecords = Array.isArray(data) ? data : (data.records || []);
+    // FIX: records are nested inside data.records (response: {success:true, records:[...]})
+    allRecords = data.records || (Array.isArray(data) ? data : []);
     renderRecords();
   } catch(e) {
     console.error('Records error:', e);
@@ -204,7 +250,7 @@ function renderChart(byDate) {
     days.push({ label, count, ds });
   }
   const max = Math.max(1, ...days.map(d => d.count));
-  const colors = ['#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#a855f7', '#06b6d4', '#ec4899'];
+  const colors = ['#3b82f6','#22c55e','#f59e0b','#ef4444','#a855f7','#06b6d4','#ec4899'];
   chart.innerHTML = days.map((d, i) => {
     const h = Math.max(2, (d.count / max) * 60);
     return `<div class="bar-col">
@@ -217,18 +263,18 @@ function renderChart(byDate) {
 
 function renderCourierChart(byCourier) {
   const chart = document.getElementById('courierChart');
-  const entries = Object.entries(byCourier).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const entries = Object.entries(byCourier).sort((a, b) => b[1] - a[1]).slice(0, 10);
   if (entries.length === 0) {
     chart.innerHTML = '<div class="empty" style="padding:0.5rem;">No courier data</div>';
     return;
   }
   const max = Math.max(1, ...entries.map(e => e[1]));
-  const colors = ['#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#a855f7', '#06b6d4', '#ec4899', '#f97316'];
+  const colors = ['#3b82f6','#22c55e','#f59e0b','#ef4444','#a855f7','#06b6d4','#ec4899','#f97316','#14b8a6','#8b5cf6'];
   chart.innerHTML = entries.map((e, i) => {
     const pct = Math.round((e[1] / max) * 100);
     const color = colors[i % colors.length];
     return `<div class="courier-row">
-      <span class="courier-name">${e[0]}</span>
+      <span class="courier-name" title="${e[0]}">${e[0]}</span>
       <div class="courier-bar-wrap"><div class="courier-bar" style="width:${pct}%;background:${color};"></div></div>
       <span class="courier-count" style="color:${color};">${e[1]}</span>
     </div>`;
@@ -239,6 +285,16 @@ function selectChip(el) {
   document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
   el.classList.add('active');
   currentFilter = el.dataset.filter;
+  renderRecords();
+}
+
+function setView(mode, btn) {
+  currentView = mode;
+  document.querySelectorAll('.vt-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.body.classList.remove('compact', 'grid-view');
+  if (mode === 'compact') document.body.classList.add('compact');
+  if (mode === 'grid') document.body.classList.add('grid-view');
   renderRecords();
 }
 
@@ -253,48 +309,38 @@ function debounceSearch() {
 
 function getFilteredRecords() {
   let list = allRecords;
-  // Date filter
   if (currentFilter !== 'all') {
     const now = new Date();
     const todayStr = now.toISOString().split('T')[0];
-    const yesterday = new Date(now);
-    yesterday.setDate(now.getDate() - 1);
+    const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1);
     const yesterdayStr = yesterday.toISOString().split('T')[0];
     const jsDay = now.getDay();
     const daysFromMonday = jsDay === 0 ? 6 : jsDay - 1;
-    const monday = new Date(now);
-    monday.setDate(now.getDate() - daysFromMonday);
-    monday.setHours(0, 0, 0, 0);
-
+    const monday = new Date(now); monday.setDate(now.getDate() - daysFromMonday); monday.setHours(0,0,0,0);
     list = list.filter(r => {
-      const d = r.date || (r.timestamp ? r.timestamp.substring(0, 10) : '');
+      const d = r.date || (r.timestamp ? r.timestamp.substring(0,10) : '');
       if (!d) return false;
       if (currentFilter === 'today') return d === todayStr;
       if (currentFilter === 'yesterday') return d === yesterdayStr;
       if (currentFilter === 'week') return new Date(d) >= monday;
-      if (currentFilter === 'month') {
-        const monthAgo = new Date(now.getTime() - 30 * 86400000);
-        return new Date(d) >= monthAgo;
-      }
+      if (currentFilter === 'month') { const ma = new Date(now.getTime() - 30*86400000); return new Date(d) >= ma; }
       return true;
     });
   }
-  // Search filter
   if (searchQuery) {
-    list = list.filter(r => {
-      const s = searchQuery;
-      return (r.courier || '').toLowerCase().includes(s) ||
-             (r.items || '').toLowerCase().includes(s) ||
-             (r.invoice_no || '').toLowerCase().includes(s) ||
-             (r.tracking_no || '').toLowerCase().includes(s) ||
-             (r.from_name || '').toLowerCase().includes(s) ||
-             (r.to_name || '').toLowerCase().includes(s) ||
-             (r.barcodes || '').toLowerCase().includes(s) ||
-             (r.id || '').toLowerCase().includes(s);
-    });
+    const s = searchQuery;
+    list = list.filter(r =>
+      (r.courier||'').toLowerCase().includes(s) ||
+      (r.items||'').toLowerCase().includes(s) ||
+      (r.invoice_no||'').toLowerCase().includes(s) ||
+      (r.tracking_no||'').toLowerCase().includes(s) ||
+      (r.from_name||'').toLowerCase().includes(s) ||
+      (r.to_name||'').toLowerCase().includes(s) ||
+      (r.barcodes||'').toLowerCase().includes(s) ||
+      (r.id||'').toLowerCase().includes(s)
+    );
   }
-  // Sort newest first
-  return list.sort((a, b) => {
+  return list.sort((a,b) => {
     const da = a.timestamp || a.date || '';
     const db = b.timestamp || b.date || '';
     return db.localeCompare(da);
@@ -304,30 +350,34 @@ function getFilteredRecords() {
 function renderRecords() {
   const list = getFilteredRecords();
   const container = document.getElementById('recordList');
+  const info = document.getElementById('filterInfo');
+
   if (list.length === 0) {
     container.innerHTML = '<div class="empty">No records found</div>';
+    info.innerHTML = '';
     return;
   }
+  info.innerHTML = `Showing <b>${list.length}</b> dispatch${list.length !== 1 ? 'es' : ''}`;
+
   // Group by date
   const grouped = {};
   list.forEach(r => {
-    const d = r.date || (r.timestamp ? r.timestamp.substring(0, 10) : 'Unknown');
+    const d = r.date || (r.timestamp ? r.timestamp.substring(0,10) : 'Unknown');
     if (!grouped[d]) grouped[d] = [];
     grouped[d].push(r);
   });
-  const dates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+  const dates = Object.keys(grouped).sort((a,b) => b.localeCompare(a));
   let html = '';
   dates.forEach(date => {
     const records = grouped[date];
-    const dateLabel = formatDateLabel(date);
-    html += `<div class="date-header"><span>${dateLabel}</span><span>${records.length} dispatch${records.length !== 1 ? 's' : ''}</span></div>`;
+    html += `<div class="date-header"><span>${formatDateLabel(date)}</span><span>${records.length}</span></div>`;
     html += records.map(r => renderRecord(r)).join('');
   });
   container.innerHTML = html;
 }
 
 function renderRecord(r) {
-  const time = r.timestamp ? new Date(r.timestamp).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '';
+  const time = r.timestamp ? new Date(r.timestamp).toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'}) : '';
   const courier = r.courier || 'Unknown';
   const from = r.from_name || '—';
   const to = r.to_name || '—';
@@ -335,32 +385,107 @@ function renderRecord(r) {
   const inv = r.invoice_no ? `<span class="meta-tag meta-inv">INV: ${r.invoice_no}</span>` : '';
   const track = r.tracking_no ? `<span class="meta-tag meta-track">TRK: ${r.tracking_no}</span>` : '';
   const barcodes = r.barcodes ? `<span class="meta-tag meta-barcodes">${r.barcodes.split(',')[0].trim()}${r.barcodes.includes(',') ? '+' : ''}</span>` : '';
-  const img = r.label_image_url ? `<span style="font-size:0.6rem;color:var(--sub);">📷</span>` : '';
+
+  // Build thumbnails for all images
+  const imgs = [r.label_image_url, r.item_image_url, r.box_image_url, r.extra_image_url].filter(u => u && u.toString().trim());
+  let thumbsHtml = '';
+  if (imgs.length > 0) {
+    thumbsHtml = '<div class="record-thumbs">' + imgs.map((u, i) => {
+      const uid = 'img_' + (r.id || '') + '_' + i;
+      // Render placeholder first, load async
+      setTimeout(() => loadThumb(uid, u), 0);
+      return `<div class="thumb-placeholder" id="${uid}" onclick="event.stopPropagation();loadAndShowFull('${u.replace(/'/g,"\\'")}')">📷</div>`;
+    }).join('') + '</div>';
+  }
+
   return `<div class="record-card" onclick="toggleDetail(this)">
     <div class="record-top">
       <div>
         <div class="record-courier">${courier}</div>
-        <div class="record-time">${time} ${img}</div>
+        <div class="record-time">${time}</div>
       </div>
-      <div style="font-size:0.6rem;color:var(--sub);font-weight:600;">#${r.id || ''}</div>
+      <div style="font-size:0.6rem;color:var(--sub);font-weight:600;">${r.id ? '#' + r.id.substring(0,8) : ''}</div>
     </div>
     <div class="record-route"><span>${from}</span><span class="arrow">→</span><span>${to}</span></div>
     ${items ? `<div class="record-items">${items}</div>` : ''}
     <div class="record-meta">${inv}${track}${barcodes}</div>
-    <div class="detail-extra" style="display:none;margin-top:0.5rem;padding-top:0.5rem;border-top:1px solid var(--border);font-size:0.7rem;color:var(--sub);">
-      ${r.from_phone ? `<div>From Phone: ${r.from_phone}</div>` : ''}
-      ${r.to_phone ? `<div>To Phone: ${r.to_phone}</div>` : ''}
-      ${r.to_address ? `<div>Address: ${r.to_address}</div>` : ''}
-      ${r.notes ? `<div>Notes: ${r.notes}</div>` : ''}
-      ${r.barcodes ? `<div>Barcodes: ${r.barcodes}</div>` : ''}
-      ${r.postcode ? `<div>Postcode: ${r.postcode}</div>` : ''}
+    ${thumbsHtml}
+    <div class="detail-extra">
+      ${r.from_phone ? `<div class="detail-row"><span class="detail-label">From Phone:</span> ${r.from_phone}</div>` : ''}
+      ${r.to_phone ? `<div class="detail-row"><span class="detail-label">To Phone:</span> ${r.to_phone}</div>` : ''}
+      ${r.to_address ? `<div class="detail-row"><span class="detail-label">Address:</span> ${r.to_address}</div>` : ''}
+      ${r.postcode ? `<div class="detail-row"><span class="detail-label">Postcode:</span> ${r.postcode}</div>` : ''}
+      ${r.barcodes ? `<div class="detail-row"><span class="detail-label">Barcodes:</span> ${r.barcodes}</div>` : ''}
+      ${r.notes ? `<div class="detail-row"><span class="detail-label">Notes:</span> ${r.notes}</div>` : ''}
     </div>
   </div>`;
 }
 
+// Load thumbnail image — handles TG_FILE_ID: prefix by calling getFile
+async function loadThumb(uid, url) {
+  const el = document.getElementById(uid);
+  if (!el) return;
+  try {
+    const imgUrl = await resolveImageUrl(url);
+    if (imgUrl) {
+      el.innerHTML = '';
+      el.className = 'thumb';
+      const img = document.createElement('img');
+      img.src = imgUrl;
+      img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:5px;';
+      img.onclick = (e) => { e.stopPropagation(); loadAndShowFull(url); };
+      el.appendChild(img);
+    }
+  } catch(e) {
+    el.innerHTML = '⚠️';
+  }
+}
+
+// Resolve image URL — handles TG_FILE_ID: prefix
+async function resolveImageUrl(url) {
+  if (!url) return null;
+  url = url.toString().trim();
+  // Check cache
+  if (imageCache[url]) return imageCache[url];
+  // Direct URL
+  if (url.startsWith('http')) return url;
+  // Base64 data URL
+  if (url.startsWith('data:')) return url;
+  // TG_FILE_ID: prefix — call Telegram getFile
+  if (url.startsWith('TG_FILE_ID:') || url.startsWith('fileid:')) {
+    const fileId = url.replace(/^(TG_FILE_ID:|fileid:)/, '');
+    try {
+      const r = await fetch(`https://api.telegram.org/bot${TG_TOKEN}/getFile?file_id=${fileId}`);
+      const data = await r.json();
+      if (data.ok) {
+        const fresh = `https://api.telegram.org/file/bot${TG_TOKEN}/${data.result.file_path}`;
+        imageCache[url] = fresh;
+        return fresh;
+      }
+    } catch(e) {}
+    return null;
+  }
+  return url;
+}
+
+// Show full image in lightbox
+async function loadAndShowFull(url) {
+  const lb = document.getElementById('lightbox');
+  const img = document.getElementById('lightboxImg');
+  img.src = '';
+  lb.classList.add('show');
+  const fullUrl = await resolveImageUrl(url);
+  if (fullUrl) {
+    img.src = fullUrl;
+  } else {
+    toast('Could not load image');
+    lb.classList.remove('show');
+  }
+}
+
 function toggleDetail(card) {
   const extra = card.querySelector('.detail-extra');
-  if (extra) extra.style.display = extra.style.display === 'none' ? 'block' : 'none';
+  if (extra) extra.classList.toggle('show');
 }
 
 function formatDateLabel(dateStr) {
@@ -379,7 +504,6 @@ async function init() {
   await Promise.all([fetchStats(), fetchRecords()]);
   document.getElementById('loadingScreen').classList.add('hide');
   setTimeout(() => document.getElementById('loadingScreen').remove(), 600);
-  // Auto-refresh every 60s
   setInterval(() => { fetchStats(); fetchRecords(); }, 60000);
 }
 

@@ -187,6 +187,11 @@
                 <div class="app-info"><div class="app-name">Wiring Worker</div><div class="app-desc">Worker scanner with personal stats + PDF report</div></div>
                 <div class="app-arrow">›</div>
             </div>
+            <div class="app-card" onclick="selectApp('complaint')" style="--accent:#ef4444;--accent-bg:rgba(239,68,68,0.1);--accent-border:rgba(239,68,68,0.2);">
+                <div class="app-icon">📋</div>
+                <div class="app-info"><div class="app-name">Complaint Tracker</div><div class="app-desc">Register & track customer complaints, in-house service</div></div>
+                <div class="app-arrow">›</div>
+            </div>
         </div>
         <div class="boot-info-box">
             <div class="boot-info-title">KM Production Line</div>
@@ -209,7 +214,8 @@
             'dispatch': { name: 'Dispatch Scanner', url: 'https://raw.githubusercontent.com/arun6a/production-line-system/main/dispatch-new.html' },
             'data-entry': { name: 'Frame and Machine Stock', url: 'https://raw.githubusercontent.com/arun6a/production-line-system/main/data-entry-new.html' },
             'dashboard': { name: 'Dashboard', url: 'https://raw.githubusercontent.com/arun6a/production-line-system/main/dashboard-new.html' },
-            'wiring-worker': { name: 'Wiring Worker', url: 'https://raw.githubusercontent.com/arun6a/production-line-system/main/wiring-worker.html' }
+            'wiring-worker': { name: 'Wiring Worker', url: 'https://raw.githubusercontent.com/arun6a/production-line-system/main/wiring-worker.html' },
+            'complaint': { name: 'Complaint Tracker', url: 'https://raw.githubusercontent.com/arun6a/production-line-system/main/complaint-app.html' }
         };
         const LS_SELECTED = 'pl_selected_app';
         const LS_HTML_CACHE_PREFIX = 'pl_app_html_';

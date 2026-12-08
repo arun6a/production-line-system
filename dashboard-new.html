@@ -958,8 +958,8 @@ function isKnownSerial(serial) {
                 generateSafeSmartAlerts(); renderNotificationPanel();
                 setStage('dispatch', document.querySelector('.pipe-dispatch'));
                 if($('analytics-view').style.display !== 'none') renderCharts();
-                fetchComplaintData();
-                fetchCourierData();
+                setTimeout(fetchComplaintData, 100);
+                setTimeout(fetchCourierData, 100);
             } catch (e) { console.error(e); alert("Error fetching data."); } 
             finally { if(!silent) showLoading(false); updateSyncTime(); scheduleNextSync(); }
         }
@@ -1099,7 +1099,7 @@ function isKnownSerial(serial) {
                 const m = af ? (af.getAttribute('onclick')||'').match(/'([^']+)'/) : null;
                 const mode = m ? m[1] : 'today';
                 const now = new Date(); now.setHours(0,0,0,0);
-                if() .innerText = getFilterCount(DB.complaint, mode, now);
+                if($('today-complaint-val')) $('today-complaint-val').innerText = getFilterCount(DB.complaint, mode, now);
                 if (currentStage === 'complaint' && af) applyFilter(mode, af);
             } catch(e) { console.warn('Complaint fetch failed:', e); DB.complaint = []; }
         }
@@ -1113,7 +1113,7 @@ function isKnownSerial(serial) {
                 const m = af ? (af.getAttribute('onclick')||'').match(/'([^']+)'/) : null;
                 const mode = m ? m[1] : 'today';
                 const now = new Date(); now.setHours(0,0,0,0);
-                if() .innerText = getFilterCount(DB.courier, mode, now);
+                if($('today-courier-val')) $('today-courier-val').innerText = getFilterCount(DB.courier, mode, now);
                 if (currentStage === 'courier' && af) applyFilter(mode, af);
             } catch(e) { console.warn('Courier fetch failed:', e); DB.courier = []; }
         }

@@ -182,6 +182,11 @@
                 <div class="app-info"><div class="app-name">Dashboard</div><div class="app-desc">Live stock + production overview (read-only)</div></div>
                 <div class="app-arrow">›</div>
             </div>
+            <div class="app-card" onclick="selectApp('wiring-worker')" style="--accent:#af52de;--accent-bg:rgba(175,82,222,0.1);--accent-border:rgba(175,82,222,0.2);">
+                <div class="app-icon">👤</div>
+                <div class="app-info"><div class="app-name">Wiring Worker</div><div class="app-desc">Worker scanner with personal stats + PDF report</div></div>
+                <div class="app-arrow">›</div>
+            </div>
         </div>
         <div class="boot-info-box">
             <div class="boot-info-title">KM Production Line</div>
@@ -203,7 +208,8 @@
             'assembly': { name: 'Assembly Scanner', url: 'https://raw.githubusercontent.com/arun6a/production-line-system/main/assembly-new.html' },
             'dispatch': { name: 'Dispatch Scanner', url: 'https://raw.githubusercontent.com/arun6a/production-line-system/main/dispatch-new.html' },
             'data-entry': { name: 'Frame and Machine Stock', url: 'https://raw.githubusercontent.com/arun6a/production-line-system/main/data-entry-new.html' },
-            'dashboard': { name: 'Dashboard', url: 'https://raw.githubusercontent.com/arun6a/production-line-system/main/dashboard-new.html' }
+            'dashboard': { name: 'Dashboard', url: 'https://raw.githubusercontent.com/arun6a/production-line-system/main/dashboard-new.html' },
+            'wiring-worker': { name: 'Wiring Worker', url: 'https://raw.githubusercontent.com/arun6a/production-line-system/main/wiring-worker.html' }
         };
         const LS_SELECTED = 'pl_selected_app';
         const LS_HTML_CACHE_PREFIX = 'pl_app_html_';

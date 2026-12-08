@@ -357,7 +357,10 @@
   <div id="wr-history-modal">
     <div class="wr-modal-header">
       <span class="wr-modal-title" style="color:#1c1c1e;">My Scans</span>
-      <button class="wr-modal-close" onclick="wrToggleHistory()" style="color:#f97316;font-size:1.5rem;background:none;border:none;cursor:pointer;padding:0 0.3rem;">×</button>
+      <div style="display:flex;align-items:center;gap:0.4rem;">
+        <button onclick="wsSyncNow()" id="ws-sync-btn" style="font-size:0.6rem;font-weight:700;color:#3b82f6;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);border-radius:6px;padding:0.25rem 0.5rem;cursor:pointer;">🔄 Sync</button>
+        <button class="wr-modal-close" onclick="wrToggleHistory()" style="color:#f97316;font-size:1.5rem;background:none;border:none;cursor:pointer;padding:0 0.3rem;">×</button>
+      </div>
     </div>
     <div class="wr-modal-body" style="overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;">
       
@@ -580,7 +583,7 @@ function isKnownSerial(serial) {
     svcLoad();
     wrFetchMachines();  // fetch machine list for button grid
     wrLoadWorkers();  // fetch worker list + show picker if none selected
-    setInterval(wsFetchStats, 30000);  // refresh stats every 30s
+    // Stats loaded on demand (history open + sync button) — no polling
     wrRunSync();
     svcStartPolling();
 
@@ -1408,8 +1411,35 @@ function isKnownSerial(serial) {
   // If fetch fails, falls back to hardcoded FALLBACK_MODELS list.
   
   // ==================== WORKER STATS ====================
+  // Apply stats data to UI tiles + charts (reusable for cached + fresh data)
+  function wsApplyStats(data) {
+    if (!data) return;
+    const elToday = document.getElementById('ws-today'); if (elToday) elToday.textContent = data.todayCount || 0;
+    const elWeek = document.getElementById('ws-week'); if (elWeek) elWeek.textContent = data.weeklyCount || 0;
+    const elMonth = document.getElementById('ws-month'); if (elMonth) elMonth.textContent = data.monthlyCount || 0;
+    const elY = document.getElementById('ws-yesterday'); if (elY) elY.textContent = data.yesterdayCount || 0;
+    const elDB = document.getElementById('ws-daybefore'); if (elDB) elDB.textContent = data.dayBeforeCount || 0;
+    const elLW = document.getElementById('ws-lastweek'); if (elLW) elLW.textContent = data.lastWeekCount || 0;
+    const elLM = document.getElementById('ws-lastmonth'); if (elLM) elLM.textContent = data.lastMonthCount || 0;
+    const elTotal = document.getElementById('ws-total'); if (elTotal) {
+      let tot = 0; const pm = data.perMachine || {}; for (const k in pm) tot += pm[k];
+      elTotal.textContent = tot;
+    }
+  }
+
   async function wsFetchStats() {
     if (!wrSelectedWorker) return;
+    // Try to show cached data immediately (instant history open)
+    try {
+      const cached = localStorage.getItem('ws_stats_cache');
+      if (cached) {
+        const cachedData = JSON.parse(cached);
+        window._wsStatsData = cachedData;
+        window._workerScans = cachedData.recentScans || [];
+        wsApplyStats(cachedData);
+      }
+    } catch(e) {}
+    // Fetch fresh data in background
     try {
       const r = await fetch(STATS_URL + '&workerName=' + encodeURIComponent(wrSelectedWorker) + '&t=' + Date.now());
       const data = await r.json();
@@ -1417,26 +1447,25 @@ function isKnownSerial(serial) {
       const elToday = document.getElementById('ws-today');
       const elWeek = document.getElementById('ws-week');
       const elMonth = document.getElementById('ws-month');
-      if (elToday) elToday.textContent = data.todayCount || 0;
-      if (elWeek) elWeek.textContent = data.weeklyCount || 0;
-      if (elMonth) elMonth.textContent = data.monthlyCount || 0;
-      const elY = document.getElementById('ws-yesterday'); if (elY) elY.textContent = data.yesterdayCount || 0;
-      const elDB = document.getElementById('ws-daybefore'); if (elDB) elDB.textContent = data.dayBeforeCount || 0;
-      const elLW = document.getElementById('ws-lastweek'); if (elLW) elLW.textContent = data.lastWeekCount || 0;
-      const elLM = document.getElementById('ws-lastmonth'); if (elLM) elLM.textContent = data.lastMonthCount || 0;
-      const elTotal = document.getElementById('ws-total'); if (elTotal) {
-        let tot = 0; const pm = data.perMachine || {}; for (const k in pm) tot += pm[k];
-        elTotal.textContent = tot;
-      }
+      wsApplyStats(data);
       window._wsStatsData = data;
+      // Save to cache for instant load next time
+      try { localStorage.setItem('ws_stats_cache', JSON.stringify(data)); } catch(e) {}
       // Store recentScans for history filtering
       if (data.recentScans) {
         window._workerScans = data.recentScans;
-        wrRenderHistory(); // re-render with server data
+        wrRenderHistory();
       }
-      // Render per-machine chart
-      window._lastPerMachine = data.perMachine || {};
-      wsRenderMachineChart(data.perMachine || {});
+      // Compute perMachineThisMonth from recentScans (perMachine is ALL-TIME, not this month)
+      const monthPrefix = new Date().toISOString().substring(0, 7);
+      const pmThisMonth = {};
+      (data.recentScans || []).forEach(s => {
+        if (s.date && s.date.substring(0, 7) === monthPrefix) {
+          pmThisMonth[s.machine] = (pmThisMonth[s.machine] || 0) + 1;
+        }
+      });
+      window._lastPerMachine = pmThisMonth;
+      wsRenderMachineChart(pmThisMonth);
     } catch(e) {
       console.error('wsFetchStats error:', e);
     }
@@ -1460,6 +1489,30 @@ function isKnownSerial(serial) {
     }
   }
 
+
+  // Manual sync — user taps Sync button in history
+  async function wsSyncNow() {
+    const btn = document.getElementById('ws-sync-btn');
+    if (btn) { btn.textContent = '⏳ Syncing...'; btn.disabled = true; }
+    showToast('Syncing...');
+    await wsFetchStats();
+    wrRenderHistory();
+    wsRenderDailyChart();
+    // Re-render machine chart with cached perMachineThisMonth
+    if (window._wsStatsData) {
+      const monthPrefix = new Date().toISOString().substring(0, 7);
+      const pmThisMonth = {};
+      (window._wsStatsData.recentScans || []).forEach(s => {
+        if (s.date && s.date.substring(0, 7) === monthPrefix) {
+          pmThisMonth[s.machine] = (pmThisMonth[s.machine] || 0) + 1;
+        }
+      });
+      window._lastPerMachine = pmThisMonth;
+      wsRenderMachineChart(pmThisMonth);
+    }
+    if (btn) { btn.textContent = '🔄 Sync'; btn.disabled = false; }
+    showToast('✅ Synced');
+  }
 
   // Render per-machine bar chart (CSS-based, no library)
   function wsRenderMachineChart(perMachine) {
@@ -1659,6 +1712,7 @@ function wsRenderDailyChart() {
     showToast('\u2705 Worker: ' + name);
     wsFetchStats();
     if (navigator.vibrate) navigator.vibrate(50);
+    wsFetchStats();
   }
 
   async function wrAddWorker() {
@@ -1936,7 +1990,29 @@ function wsRenderDailyChart() {
     target.innerHTML=html||'<div style="text-align:center;padding:30px;color:#8e8e93;">No history yet</div>';
   }
 
-  function wrToggleHistory() { document.getElementById('wr-history-modal').classList.toggle('open'); wrUpdateGoal(); wrRenderHistory(); wsRenderDailyChart(); wsRenderMachineChart(window._lastPerMachine || {}); }
+  function wrToggleHistory() {
+    document.getElementById('wr-history-modal').classList.toggle('open');
+    wrUpdateGoal();
+    // Render from cached data first (instant)
+    wrRenderHistory();
+    wsRenderDailyChart();
+    // Compute perMachineThisMonth from cached stats
+    if (window._wsStatsData) {
+      const monthPrefix = new Date().toISOString().substring(0, 7);
+      const pmThisMonth = {};
+      (window._wsStatsData.recentScans || []).forEach(s => {
+        if (s.date && s.date.substring(0, 7) === monthPrefix) {
+          pmThisMonth[s.machine] = (pmThisMonth[s.machine] || 0) + 1;
+        }
+      });
+      window._lastPerMachine = pmThisMonth;
+      wsRenderMachineChart(pmThisMonth);
+    } else {
+      wsRenderMachineChart({});
+    }
+    // Then fetch fresh data in background (updates if changed)
+    wsFetchStats();
+  }
 
   async function wrToggleZoom() {
     if (!wrHtml5QrCode) return;

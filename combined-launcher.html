@@ -197,6 +197,11 @@
                 <div class="app-info"><div class="app-name">Courier Dispatch Tracking</div><div class="app-desc">Dashboard + history for dispatch capture records</div></div>
                 <div class="app-arrow">›</div>
             </div>
+            <div class="app-card" onclick="selectApp('worklog')" style="--accent:#8b5cf6;--accent-bg:rgba(139,92,246,0.1);--accent-border:rgba(139,92,246,0.2);">
+                <div class="app-icon">⚙️</div>
+                <div class="app-info"><div class="app-name">WorkLog Tracker</div><div class="app-desc">Work logs + stock tracking with photos</div></div>
+                <div class="app-arrow">›</div>
+            </div>
         </div>
         <div class="boot-info-box">
             <div class="boot-info-title">KM Production Line</div>
@@ -221,7 +226,8 @@
             'dashboard': { name: 'Dashboard', url: 'https://raw.githubusercontent.com/arun6a/production-line-system/main/dashboard-new.html' },
             'wiring-worker': { name: 'Wiring Worker', url: 'https://raw.githubusercontent.com/arun6a/production-line-system/main/wiring-worker.html' },
             'complaint': { name: 'Complaint Tracker', url: 'https://raw.githubusercontent.com/arun6a/production-line-system/main/complaint-app.html' },
-            'dispatch-tracking': { name: 'Courier Dispatch Tracking', url: 'https://raw.githubusercontent.com/arun6a/production-line-system/main/dispatch-tracking.html' }
+            'dispatch-tracking': { name: 'Courier Dispatch Tracking', url: 'https://raw.githubusercontent.com/arun6a/production-line-system/main/dispatch-tracking.html' },
+            'worklog': { name: 'WorkLog Tracker', url: 'https://raw.githubusercontent.com/arun6a/production-line-system/main/worklog-tracker.html' }
         };
         const LS_SELECTED = 'pl_selected_app';
         const LS_HTML_CACHE_PREFIX = 'pl_app_html_';

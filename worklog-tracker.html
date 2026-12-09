@@ -1567,12 +1567,11 @@
                 try{
                     // Build URL with optional ?since= param for incremental sync
                     var fetchUrl = SCRIPT_URL;
-                    // ALWAYS strip photos from list response (7.4MB -> ~50KB)
-                    // Photos are fetched on demand via ?mode=photo&id=X and cached in IndexedDB
-                    var sep = fetchUrl.indexOf('?') >= 0 ? '&' : '?';
-                    fetchUrl += sep + 'nophoto=1';
                     if(useIncremental){
-                        fetchUrl += '&since=' + encodeURIComponent(lastServerTime);
+                        fetchUrl += '?since=' + encodeURIComponent(lastServerTime) + '&nophoto=1';
+                    }else{
+                        // FULL SYNC: newest 300 entries, text only. Photos load lazily per card.
+                        fetchUrl += '?limit=300&nophoto=1';
                     }
                     var res=await fetchWithTimeout(fetchUrl,15000);
                     var contentType = res.headers.get('content-type') || '';
@@ -1620,7 +1619,7 @@
                         });
                         var merged = Object.keys(existingMap).map(function(k){return existingMap[k]});
                         merged.sort(function(a,b){
-                            return String(b.id).localeCompare(String(a.id));
+                            return (Number(b.id)||0)-(Number(a.id)||0);
                         });
                         allEntries = merged;
                     }else{
@@ -1636,8 +1635,11 @@
                         localStorage.setItem('lastServerTime', result.serverTime);
                     }
 
-                    localStorage.setItem('cachedEntries',JSON.stringify(allEntries));
-                    localStorage.setItem('cachedEntriesAt', String(Date.now()));
+                    try{
+                        var slim = allEntries.slice(0,300).map(function(e){var c=Object.assign({},e);delete c.photoBase64;return c});
+                        localStorage.setItem('cachedEntries',JSON.stringify(slim));
+                        localStorage.setItem('cachedEntriesAt', String(Date.now()));
+                    }catch(qe){ try{localStorage.removeItem('cachedEntries')}catch(x){} }
                     cachedDataAge = Date.now();
                     updateMachineDatalist();
                     clearSignatureIfReflected(allEntries);
@@ -1654,9 +1656,13 @@
                         delay = Math.min(delay * 1.5, 2000);
                         continue;
                     }
-                    allEntries = JSON.parse(localStorage.getItem('cachedEntries') || '[]');
+                    try{
+                        var cachedE = JSON.parse(localStorage.getItem('cachedEntries') || '[]');
+                        if(Array.isArray(cachedE) && cachedE.length) allEntries = cachedE;
+                    }catch(pe){}
                     cachedDataAge = parseInt(localStorage.getItem('cachedEntriesAt') || '0', 10);
                     applyOptimisticOverrides();
+                    console.error('loadEntries failed:', e);
                     if(statusCb)statusCb(false);
                 }
                 renderEntries(allEntries);
@@ -1805,7 +1811,7 @@
                         }
                     });
                     // Save to cache so next app open shows them instantly
-                    localStorage.setItem('cachedActiveJobs', JSON.stringify(activeJobs));
+                    try{localStorage.setItem('cachedActiveJobs', JSON.stringify(activeJobs.map(function(j){var c=Object.assign({},j);delete c.latestPhoto;c.photoTimeline=(j.photoTimeline||[]).map(function(t){return {date:t.date,stage:t.stage,note:t.note,hasPhoto:!!t.photo}});return c})));}catch(qe){}
                     if(statusCb)statusCb(true);
                 }catch(e){
                     if(attempt < maxRetries){

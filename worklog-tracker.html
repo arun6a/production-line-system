@@ -1,0 +1,2283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#1e293b">
+    <title>WorkLog Tracker</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        :root{
+            --glass-bg:rgba(255,255,255,0.55);
+            --glass-bg-strong:rgba(255,255,255,0.72);
+            --glass-bg-heavy:rgba(255,255,255,0.85);
+            --glass-border:rgba(255,255,255,0.6);
+            --glass-shadow:0 8px 32px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.03);
+            --glass-highlight:inset 0 1px 1px rgba(255,255,255,.9);
+            --radius:20px;
+            --radius-sm:14px;
+            --radius-lg:28px;
+            --blur:20px;
+            --blur-strong:30px;
+            --accent:#007AFF;
+            --accent-2:#5856D6;
+            --accent-grad:linear-gradient(135deg,#007AFF,#5856D6);
+            --success:#34C759;
+            --danger:#FF3B30;
+            --warning:#FF9500;
+            --text:#1a1a2e;
+            --text-light:#6b7280;
+            --bg-base:#e8eeff;
+            --spring:cubic-bezier(.34,1.56,.64,1);
+            --ease:cubic-bezier(.4,0,.2,1);
+        }
+        @media(prefers-color-scheme:dark){
+            :root:not([data-theme="light"]){
+                --glass-bg:rgba(30,30,45,0.55);
+                --glass-bg-strong:rgba(35,35,50,0.72);
+                --glass-bg-heavy:rgba(40,40,60,0.85);
+                --glass-border:rgba(255,255,255,0.12);
+                --glass-highlight:inset 0 1px 1px rgba(255,255,255,.15);
+                --glass-shadow:0 8px 32px rgba(0,0,0,.3),0 2px 8px rgba(0,0,0,.15);
+                --text:#f0f0f5;
+                --text-light:#9ca3af;
+                --bg-base:#0a0a14;
+            }
+        }
+        /* Manual dark mode override (toggle button) */
+        :root[data-theme="dark"]{
+            --glass-bg:rgba(30,30,45,0.55);
+            --glass-bg-strong:rgba(35,35,50,0.72);
+            --glass-bg-heavy:rgba(40,40,60,0.85);
+            --glass-border:rgba(255,255,255,0.12);
+            --glass-highlight:inset 0 1px 1px rgba(255,255,255,.15);
+            --glass-shadow:0 8px 32px rgba(0,0,0,.3),0 2px 8px rgba(0,0,0,.15);
+            --text:#f0f0f5;
+            --text-light:#9ca3af;
+            --bg-base:#0a0a14;
+        }
+        :root[data-theme="dark"] .bg-mesh{
+            background:
+                radial-gradient(circle at 15% 20%,rgba(0,122,255,.12),transparent 35%),
+                radial-gradient(circle at 85% 15%,rgba(88,86,214,.1),transparent 35%),
+                radial-gradient(circle at 75% 75%,rgba(255,45,146,.06),transparent 35%),
+                linear-gradient(135deg,#0a0a14 0%,#0f0f1a 50%,#140a14 100%);
+        }
+        /* Theme toggle button */
+        .theme-toggle{
+            background:var(--glass-bg);
+            border:1px solid var(--glass-border);
+            width:36px;height:36px;
+            border-radius:50%;
+            cursor:pointer;
+            font-size:16px;
+            display:flex;align-items:center;justify-content:center;
+            transition:all .3s var(--spring);
+            flex-shrink:0;
+            -webkit-tap-highlight-color:transparent;
+            backdrop-filter:blur(10px);
+            -webkit-backdrop-filter:blur(10px);
+        }
+        .theme-toggle:active{transform:scale(.88) rotate(180deg)}
+        body{
+            font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,sans-serif;
+            background:var(--bg-base);
+            color:var(--text);
+            min-height:100vh;
+            padding-bottom:100px;
+            -webkit-font-smoothing:antialiased;
+            position:relative;
+            overflow-x:hidden;
+        }
+        /* Animated gradient mesh background */
+        .bg-mesh{
+            position:fixed;
+            inset:0;
+            z-index:-1;
+            background:
+                radial-gradient(circle at 15% 20%,rgba(0,122,255,.18),transparent 35%),
+                radial-gradient(circle at 85% 15%,rgba(88,86,214,.15),transparent 35%),
+                radial-gradient(circle at 75% 75%,rgba(255,45,146,.1),transparent 35%),
+                radial-gradient(circle at 25% 80%,rgba(52,199,89,.1),transparent 35%),
+                linear-gradient(135deg,#e8eeff 0%,#f5e8ff 50%,#ffe8f0 100%);
+            animation:meshShift 20s ease-in-out infinite alternate;
+        }
+        @keyframes meshShift{
+            0%{filter:hue-rotate(0deg) saturate(1)}
+            100%{filter:hue-rotate(20deg) saturate(1.1)}
+        }
+        @media(prefers-color-scheme:dark){
+            .bg-mesh{
+                background:
+                    radial-gradient(circle at 15% 20%,rgba(0,122,255,.12),transparent 35%),
+                    radial-gradient(circle at 85% 15%,rgba(88,86,214,.1),transparent 35%),
+                    radial-gradient(circle at 75% 75%,rgba(255,45,146,.06),transparent 35%),
+                    linear-gradient(135deg,#0a0a14 0%,#0f0f1a 50%,#140a14 100%);
+            }
+        }
+        .glass{
+            background:var(--glass-bg);
+            backdrop-filter:blur(var(--blur)) saturate(180%);
+            -webkit-backdrop-filter:blur(var(--blur)) saturate(180%);
+            border:1px solid var(--glass-border);
+            box-shadow:var(--glass-shadow),var(--glass-highlight);
+        }
+        /* HEADER */
+        .header{
+            background:var(--glass-bg-strong);
+            backdrop-filter:blur(var(--blur-strong)) saturate(180%);
+            -webkit-backdrop-filter:blur(var(--blur-strong)) saturate(180%);
+            border-bottom:1px solid var(--glass-border);
+            padding:16px 20px 12px;
+            position:sticky;
+            top:0;
+            z-index:100;
+            box-shadow:0 4px 24px rgba(0,0,0,.04);
+        }
+        .header-top{display:flex;align-items:center;justify-content:space-between}
+        .header h1{font-size:20px;font-weight:700;display:flex;align-items:center;gap:10px;letter-spacing:-.3px}
+        .header h1 span{font-size:24px;background:var(--accent-grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+        .header-date{font-size:13px;color:var(--text-light);margin-top:4px}
+        .sync-status{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;background:var(--glass-bg);border:1px solid var(--glass-border)}
+        .sync-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
+        .sync-dot.online{background:var(--success);box-shadow:0 0 8px var(--success)}
+        .sync-dot.offline{background:var(--danger)}
+        .sync-dot.syncing{background:var(--accent);animation:pulse 1s infinite}
+        .sync-dot.error{background:var(--danger)}
+        @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+        .time-filters{display:flex;gap:8px;margin-top:14px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+        .time-chip{padding:7px 16px;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;transition:all .3s var(--spring);border:1px solid var(--glass-border);flex-shrink:0;background:var(--glass-bg);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--text-light)}
+        .time-chip.active{background:var(--accent-grad);color:#fff;border-color:transparent;box-shadow:0 4px 16px rgba(0,122,255,.3)}
+        .time-chip:not(.active):active{transform:scale(.94);background:var(--glass-bg-strong)}
+        .main-content{padding:0}
+        /* STOCK */
+        .stock-section{padding:16px 16px 0}
+        .stock-section-title{font-size:15px;font-weight:700;color:var(--text);margin-bottom:12px;letter-spacing:-.2px}
+        .stock-scroll{display:flex;gap:12px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:14px}
+        .stock-card{background:var(--glass-bg);backdrop-filter:blur(var(--blur)) saturate(180%);-webkit-backdrop-filter:blur(var(--blur)) saturate(180%);border-radius:var(--radius);padding:16px;min-width:230px;flex-shrink:0;box-shadow:var(--glass-shadow),var(--glass-highlight);border:1px solid var(--glass-border)}
+        .stock-card-name{font-size:14px;font-weight:700;margin-bottom:12px;color:var(--text)}
+        .stock-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+        .stock-item{text-align:center;padding:10px 4px;background:var(--glass-bg-strong);border-radius:12px;border:1px solid var(--glass-border)}
+        .stock-num{font-size:24px;font-weight:800;line-height:1}
+        .stock-num.green{color:var(--success)}
+        .stock-num.amber{color:var(--warning)}
+        .stock-num.red{color:var(--danger)}
+        .stock-label{font-size:9px;color:var(--text-light);font-weight:600;text-transform:uppercase;margin-top:4px;letter-spacing:.4px}
+        .stock-btns{display:flex;gap:8px;margin-top:12px}
+        .stock-btn{flex:1;padding:9px;border:none;border-radius:12px;font-size:11px;font-weight:700;cursor:pointer;transition:all .2s var(--spring);display:flex;align-items:center;justify-content:center;gap:4px}
+        .stock-btn.add{background:rgba(52,199,89,.15);color:var(--success);border:1px solid rgba(52,199,89,.2)}
+        .stock-btn.add:active{transform:scale(.92);background:rgba(52,199,89,.25)}
+        .stock-btn.sell{background:rgba(255,59,48,.12);color:var(--danger);border:1px solid rgba(255,59,48,.15)}
+        .stock-btn.sell:active{transform:scale(.92);background:rgba(255,59,48,.2)}
+        .stock-adjust-row{display:flex;gap:8px;align-items:center;margin-top:10px}
+        .stock-adjust-row input{flex:1;padding:9px;border:1px solid var(--glass-border);border-radius:10px;font-size:14px;text-align:center;font-weight:700;background:var(--glass-bg-strong);color:var(--text);min-width:0}
+        .stock-adjust-row input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,122,255,.15)}
+        .stock-adjust-row button{padding:9px 16px;background:var(--accent-grad);color:#fff;border:none;border-radius:10px;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap;transition:transform .2s var(--spring)}
+        .stock-adjust-row button:active{transform:scale(.92)}
+        .stock-empty{display:flex;align-items:center;justify-content:center;min-height:80px;background:var(--glass-bg);backdrop-filter:blur(var(--blur));-webkit-backdrop-filter:blur(var(--blur));border-radius:var(--radius);border:1px solid var(--glass-border);color:var(--text-light);font-size:13px;font-weight:500}
+        .section-divider{height:1px;background:var(--glass-border);margin:0 16px}
+        /* ACTIVE JOBS */
+        .active-section{padding:16px 16px 0}
+        .active-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+        .active-title{font-size:15px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px}
+        .active-count{background:var(--accent-grad);color:#fff;font-size:10px;font-weight:800;padding:3px 10px;border-radius:12px;box-shadow:0 2px 8px rgba(0,122,255,.3)}
+        .active-scroll{display:flex;gap:12px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:14px}
+        .active-card{background:var(--glass-bg);backdrop-filter:blur(var(--blur)) saturate(180%);-webkit-backdrop-filter:blur(var(--blur)) saturate(180%);border-radius:var(--radius);padding:16px;min-width:270px;flex-shrink:0;box-shadow:var(--glass-shadow),var(--glass-highlight);border:1px solid var(--glass-border);border-left:4px solid var(--accent)}
+        .active-card-name{font-size:14px;font-weight:700;color:var(--text);margin-bottom:4px}
+        .active-card-meta{font-size:11px;color:var(--text-light);margin-bottom:10px;display:flex;gap:10px}
+        .active-progress-bar{height:8px;background:var(--glass-bg-strong);border-radius:4px;overflow:hidden;margin-bottom:4px;border:1px solid var(--glass-border)}
+        .active-progress-fill{height:100%;border-radius:4px;transition:width .5s var(--spring);background:var(--accent-grad)}
+        .active-progress-text{font-size:11px;color:var(--text-light);font-weight:600;margin-bottom:8px}
+        .active-timeline{font-size:11px;color:var(--text-light);max-height:60px;overflow-y:auto;margin-bottom:8px}
+        .active-timeline-item{padding:4px 0;border-bottom:1px solid var(--glass-border);display:flex;align-items:center;gap:6px}
+        .active-timeline-item:last-child{border-bottom:none}
+        .active-timeline-photo{width:22px;height:22px;border-radius:6px;object-fit:cover;cursor:pointer;border:1px solid var(--glass-border)}
+        .active-btns{display:flex;gap:8px}
+        .active-btn{flex:1;padding:10px;border:none;border-radius:12px;font-size:11px;font-weight:700;cursor:pointer;transition:all .2s var(--spring)}
+        .active-btn:active{transform:scale(.94)}
+        .active-btn.update{background:rgba(0,122,255,.12);color:var(--accent);border:1px solid rgba(0,122,255,.15)}
+        .active-btn.complete{background:rgba(52,199,89,.12);color:var(--success);border:1px solid rgba(52,199,89,.15)}
+        /* HISTORY */
+        .history-section{padding:16px 16px}
+        .history-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+        .history-title{font-size:15px;font-weight:700;color:var(--text)}
+        .stats-row{display:flex;gap:10px;margin-bottom:12px}
+        .stat-pill{padding:5px 14px;border-radius:20px;font-size:12px;font-weight:700;background:var(--glass-bg);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--glass-border);color:var(--text-light)}
+        .stat-pill b{color:var(--accent)}
+        .card{background:var(--glass-bg);backdrop-filter:blur(var(--blur)) saturate(180%);-webkit-backdrop-filter:blur(var(--blur)) saturate(180%);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:var(--glass-shadow),var(--glass-highlight);border:1px solid var(--glass-border);animation:slideIn .4s var(--spring);transition:opacity .25s var(--ease),transform .25s var(--ease),max-height .3s var(--ease),margin .3s var(--ease),padding .3s var(--ease);overflow:hidden;max-height:600px}
+        .card.leaving{opacity:0;transform:translateX(40px) scale(.96);max-height:0;margin-top:0;margin-bottom:0;padding-top:0;padding-bottom:0;pointer-events:none}
+        .card.pending{opacity:.75;box-shadow:0 0 0 2px rgba(0,122,255,.25),var(--glass-shadow),var(--glass-highlight)}
+        .card.pending .card-title{display:inline-flex;align-items:center;gap:6px}
+        .card.pending .card-title::before{content:'';display:inline-block;width:13px;height:13px;border:2px solid rgba(0,122,255,.25);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0}
+        .card.pending .card-title::after{content:'Saving...';font-size:12px;color:var(--accent);font-weight:700;margin-left:2px}
+        @keyframes slideIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+        .card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+        .card-title{font-size:16px;font-weight:700;color:var(--text)}
+        .card-date{font-size:12px;color:var(--text-light);margin-top:2px}
+        .badge{display:inline-block;padding:4px 10px;border-radius:20px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+        .badge-assembly{background:rgba(0,122,255,.12);color:var(--accent)}
+        .badge-testing{background:rgba(255,149,0,.12);color:var(--warning)}
+        .badge-repair{background:rgba(255,59,48,.1);color:var(--danger)}
+        .badge-completed{background:rgba(52,199,89,.12);color:var(--success)}
+        .badge-progress{background:rgba(255,149,0,.12);color:var(--warning)}
+        .badge-hold{background:rgba(255,59,48,.1);color:var(--danger)}
+        .badge-installation{background:rgba(88,86,214,.12);color:var(--accent-2)}
+        .badge-quality{background:rgba(255,45,146,.1);color:#FF2D92}
+        .badge-packing{background:rgba(88,86,214,.1);color:var(--accent-2)}
+        .badge-update{background:rgba(0,122,255,.1);color:var(--accent)}
+        .badge-default{background:var(--glass-bg-strong);color:var(--text-light)}
+        .card-details{display:flex;gap:14px;margin-top:10px}
+        .detail-item{font-size:13px}
+        .detail-label{color:var(--text-light);font-weight:500;font-size:11px}
+        .detail-value{font-weight:600;color:var(--text)}
+        .card-notes{font-size:13px;color:var(--text-light);margin-top:10px;padding-top:10px;border-top:1px solid var(--glass-border);line-height:1.5;white-space:pre-line}
+        .card-photo{margin-top:10px}
+        .card-photo img{width:100%;max-height:200px;object-fit:cover;border-radius:14px;cursor:pointer;min-height:120px;background:linear-gradient(110deg,rgba(255,255,255,.4) 30%,rgba(255,255,255,.7) 50%,rgba(255,255,255,.4) 70%);background-size:200% 100%;animation:shimmer 1.4s linear infinite}
+        .card-photo img[src]{animation:none;background:none;min-height:auto}
+        @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+        .lazy-photo{display:block}
+        .card-timeline-link{display:inline-flex;align-items:center;gap:4px;margin-top:8px;font-size:11px;color:var(--accent);font-weight:700;cursor:pointer;padding:4px 10px;border-radius:12px;background:rgba(0,122,255,.08);transition:all .2s var(--spring)}
+        .card-timeline-link:active{transform:scale(.94)}
+        .card-actions{display:flex;justify-content:flex-end;margin-top:10px;padding-top:10px;border-top:1px solid var(--glass-border)}
+        .btn-delete{padding:6px 14px;border:1px solid rgba(255,59,48,.3);border-radius:10px;background:rgba(255,59,48,.06);color:var(--danger);font-size:11px;font-weight:600;cursor:pointer;transition:all .2s var(--spring)}
+        .btn-delete:active{transform:scale(.94);background:rgba(255,59,48,.12)}
+        .empty-state{text-align:center;padding:48px 20px;color:var(--text-light)}
+        .empty-icon{font-size:48px;margin-bottom:12px}
+        .empty-text{font-size:15px;font-weight:600}
+        .empty-hint{font-size:13px;margin-top:6px;color:var(--text-light)}
+        /* FAB */
+        .fab{position:fixed;bottom:28px;right:22px;width:60px;height:60px;border-radius:50%;background:var(--accent-grad);color:#fff;border:none;font-size:32px;cursor:pointer;box-shadow:0 8px 32px rgba(0,122,255,.4);z-index:90;display:flex;align-items:center;justify-content:center;transition:all .3s var(--spring);-webkit-tap-highlight-color:transparent}
+        .fab:active{transform:scale(.88) rotate(90deg)}
+        /* FORM OVERLAY (bottom sheet) */
+        .form-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.3);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:200;display:none;align-items:flex-end;justify-content:center}
+        .form-overlay.show{display:flex;animation:fadeIn .3s ease}
+        @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+        .form-sheet{background:var(--glass-bg-heavy);backdrop-filter:blur(var(--blur-strong)) saturate(180%);-webkit-backdrop-filter:blur(var(--blur-strong)) saturate(180%);width:100%;max-height:92vh;border-radius:32px 32px 0 0;padding:20px;overflow-y:auto;-webkit-overflow-scrolling:touch;animation:sheetUp .4s var(--spring);border:1px solid var(--glass-border);box-shadow:0 -8px 40px rgba(0,0,0,.1)}
+        @keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+        .form-handle{width:40px;height:4px;background:var(--glass-border);border-radius:4px;margin:0 auto 16px}
+        .form-title{font-size:20px;font-weight:700;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;letter-spacing:-.3px}
+        .form-close{background:var(--glass-bg-strong);border:1px solid var(--glass-border);font-size:20px;color:var(--text-light);cursor:pointer;padding:6px 12px;border-radius:12px;transition:all .2s var(--spring)}
+        .form-close:active{transform:scale(.9)}
+        .form-group{margin-bottom:16px}
+        .form-group label{display:block;font-size:12px;font-weight:700;color:var(--text-light);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+        .form-group input,.form-group select,.form-group textarea{width:100%;padding:14px 16px;border:1px solid var(--glass-border);border-radius:14px;font-size:16px;background:var(--glass-bg-strong);color:var(--text);transition:all .2s var(--spring);-webkit-appearance:none}
+        .form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(0,122,255,.12)}
+        .form-group textarea{min-height:80px;resize:vertical;font-family:inherit}
+        .form-group select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+        .photo-section{border:2px dashed var(--glass-border);border-radius:14px;padding:18px;text-align:center;background:var(--glass-bg-strong);transition:all .3s var(--spring)}
+        .photo-section.has-photo{border-style:solid;border-color:var(--success);background:rgba(52,199,89,.05)}
+        .photo-icon{font-size:36px;margin-bottom:6px}
+        .photo-label{font-size:13px;color:var(--text-light);font-weight:600}
+        .photo-hint{font-size:11px;color:var(--text-light);margin-top:2px}
+        .photo-preview{max-width:100%;max-height:160px;border-radius:12px;margin-top:8px;display:none}
+        .photo-buttons{display:flex;gap:8px;margin-top:10px;justify-content:center}
+        .photo-btn{padding:9px 16px;border:none;border-radius:12px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s var(--spring)}
+        .photo-btn.camera{background:var(--accent-grad);color:#fff}
+        .photo-btn.camera:active{transform:scale(.92)}
+        .photo-btn.gallery{background:var(--glass-bg-strong);color:var(--text);border:1px solid var(--glass-border)}
+        .photo-btn.gallery:active{transform:scale(.92)}
+        .photo-btn.remove{background:rgba(255,59,48,.1);color:var(--danger);border:1px solid rgba(255,59,48,.2);display:none}
+        .photo-btn.remove:active{transform:scale(.92)}
+        input[type="file"].hidden-input{display:none}
+        .btn{width:100%;padding:16px;border:none;border-radius:16px;font-size:16px;font-weight:700;cursor:pointer;transition:all .2s var(--spring);display:flex;align-items:center;justify-content:center;gap:8px}
+        .btn-primary{background:var(--accent-grad);color:#fff;box-shadow:0 4px 16px rgba(0,122,255,.3)}
+        .btn-primary:active{transform:scale(.97)}
+        .btn-primary:disabled{background:var(--glass-bg-strong);color:var(--text-light);cursor:not-allowed;box-shadow:none}
+        .btn-secondary{background:var(--glass-bg-strong);color:var(--text);border:1px solid var(--glass-border)}
+        .btn-secondary:active{transform:scale(.97)}
+        /* MODALS */
+        .modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:300;display:none;align-items:center;justify-content:center}
+        .modal-overlay.show{display:flex;animation:fadeIn .3s ease}
+        .modal-overlay img{max-width:95%;max-height:90vh;border-radius:16px;box-shadow:0 16px 64px rgba(0,0,0,.3)}
+        .modal-close{position:absolute;top:16px;right:16px;background:var(--glass-bg-heavy);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--glass-border);color:var(--text);width:40px;height:40px;border-radius:50%;font-size:18px;cursor:pointer;transition:all .2s var(--spring)}
+        .modal-close:active{transform:scale(.9)}
+        .sold-modal,.update-modal,.complete-modal,.stockprompt-modal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.3);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:350;display:none;align-items:center;justify-content:center;padding:20px}
+        .sold-modal.show,.update-modal.show,.complete-modal.show,.stockprompt-modal.show{display:flex;animation:fadeIn .3s ease}
+        .sold-box,.update-box,.complete-box,.stockprompt-box{background:var(--glass-bg-heavy);backdrop-filter:blur(var(--blur-strong)) saturate(180%);-webkit-backdrop-filter:blur(var(--blur-strong)) saturate(180%);border-radius:24px;padding:28px;max-width:340px;width:100%;box-shadow:0 16px 64px rgba(0,0,0,.15),var(--glass-highlight);border:1px solid var(--glass-border);animation:popIn .35s var(--spring)}
+        @keyframes popIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+        .sold-box{text-align:center}
+        .complete-box,.stockprompt-box{text-align:center}
+        .modal-title{font-size:18px;font-weight:700;margin-bottom:6px;letter-spacing:-.2px}
+        .modal-subtitle{font-size:13px;color:var(--text-light);margin-bottom:18px}
+        .modal-input-row{display:flex;gap:10px;align-items:center;margin-bottom:18px}
+        .modal-input-row input{flex:1;padding:16px;border:1px solid var(--glass-border);border-radius:14px;font-size:22px;text-align:center;font-weight:800;background:var(--glass-bg-strong);color:var(--text)}
+        .modal-input-row input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(0,122,255,.12)}
+        .modal-2btns{display:flex;gap:10px}
+        .modal-2btns button{flex:1;padding:14px;border:none;border-radius:14px;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s var(--spring)}
+        .modal-2btns button:active{transform:scale(.96)}
+        .modal-cancel{background:var(--glass-bg-strong);color:var(--text);border:1px solid var(--glass-border)}
+        .modal-confirm-red{background:var(--danger);color:#fff;box-shadow:0 4px 16px rgba(255,59,48,.3)}
+        .modal-confirm-green{background:var(--success);color:#fff;box-shadow:0 4px 16px rgba(52,199,89,.3)}
+        .modal-confirm-amber{background:var(--warning);color:#fff;box-shadow:0 4px 16px rgba(255,149,0,.3)}
+        .modal-single-btn{width:100%;padding:14px;border:none;border-radius:14px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:14px;transition:all .2s var(--spring)}
+        .modal-single-btn:active{transform:scale(.97);opacity:.9}
+        .modal-remaining{font-size:12px;color:var(--accent);font-weight:700;margin-bottom:18px}
+        .update-note{width:100%;padding:14px;border:1px solid var(--glass-border);border-radius:14px;font-size:14px;min-height:80px;resize:vertical;font-family:inherit;background:var(--glass-bg-strong);color:var(--text)}
+        .update-note:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(0,122,255,.12)}
+        .mini-photo-section{margin-top:14px;border:2px dashed var(--glass-border);border-radius:14px;padding:14px;text-align:center;background:var(--glass-bg-strong);transition:all .3s var(--spring)}
+        .mini-photo-section.has-photo{border-style:solid;border-color:var(--success);background:rgba(52,199,89,.05)}
+        .mini-photo-preview{max-width:100%;max-height:100px;border-radius:10px;margin-top:8px;display:none}
+        .mini-photo-btns{display:flex;gap:8px;margin-top:8px;justify-content:center}
+        .mini-photo-btn{padding:7px 14px;border:none;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s var(--spring)}
+        .mini-photo-btn:active{transform:scale(.92)}
+        .mini-photo-btn.cam{background:var(--accent-grad);color:#fff}
+        .mini-photo-btn.gal{background:var(--glass-bg-strong);color:var(--text);border:1px solid var(--glass-border)}
+        .mini-photo-btn.rem{background:rgba(255,59,48,.1);color:var(--danger);display:none}
+        .stockprompt-icon{font-size:44px;margin-bottom:10px}
+        .stockprompt-msg{font-size:14px;color:var(--text-light);margin-bottom:6px}
+        .stockprompt-detail{font-size:13px;color:var(--accent);font-weight:700;margin-bottom:18px}
+        /* TIMELINE */
+        .timeline-modal{position:fixed;top:0;left:0;right:0;bottom:0;background:var(--glass-bg-heavy);backdrop-filter:blur(var(--blur-strong)) saturate(180%);-webkit-backdrop-filter:blur(var(--blur-strong)) saturate(180%);z-index:380;display:none;flex-direction:column;animation:sheetUp .4s var(--spring)}
+        .timeline-modal.show{display:flex}
+        .timeline-header{padding:16px 20px;border-bottom:1px solid var(--glass-border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+        .timeline-header h3{font-size:18px;font-weight:700;letter-spacing:-.2px}
+        .timeline-close{background:var(--glass-bg-strong);border:1px solid var(--glass-border);font-size:22px;color:var(--text-light);cursor:pointer;padding:6px 14px;border-radius:12px;transition:all .2s var(--spring)}
+        .timeline-close:active{transform:scale(.9)}
+        .timeline-body{flex:1;overflow-y:auto;padding:20px}
+        .timeline-entry{margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--glass-border)}
+        .timeline-entry:last-child{border-bottom:none}
+        .timeline-entry-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+        .timeline-entry-date{font-size:14px;font-weight:700;color:var(--text)}
+        .timeline-entry-stage{font-size:10px;font-weight:700;padding:4px 10px;border-radius:12px;text-transform:uppercase}
+        .timeline-entry-stage.started{background:rgba(0,122,255,.12);color:var(--accent)}
+        .timeline-entry-stage.update{background:rgba(255,149,0,.12);color:var(--warning)}
+        .timeline-entry-stage.completed{background:rgba(52,199,89,.12);color:var(--success)}
+        .timeline-entry-note{font-size:13px;color:var(--text-light);margin-bottom:10px;line-height:1.5}
+        .timeline-entry-photo{width:100%;border-radius:14px;cursor:pointer;border:1px solid var(--glass-border)}
+        /* CONFIRM + LOADING + TOAST */
+        .confirm-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.3);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:400;display:none;align-items:center;justify-content:center;padding:20px}
+        .confirm-overlay.show{display:flex;animation:fadeIn .3s ease}
+        .confirm-box{background:var(--glass-bg-heavy);backdrop-filter:blur(var(--blur-strong)) saturate(180%);-webkit-backdrop-filter:blur(var(--blur-strong)) saturate(180%);border-radius:24px;padding:28px;max-width:300px;width:100%;text-align:center;box-shadow:0 16px 64px rgba(0,0,0,.15),var(--glass-highlight);border:1px solid var(--glass-border);animation:popIn .35s var(--spring)}
+        .confirm-title{font-size:18px;font-weight:700;margin-bottom:8px}
+        .confirm-msg{font-size:13px;color:var(--text-light);margin-bottom:18px}
+        .confirm-btns{display:flex;gap:10px}
+        .confirm-btns button{flex:1;padding:13px;border:none;border-radius:14px;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s var(--spring)}
+        .confirm-btns button:active{transform:scale(.96)}
+        .confirm-cancel{background:var(--glass-bg-strong);color:var(--text);border:1px solid var(--glass-border)}
+        .confirm-delete{background:var(--danger);color:#fff;box-shadow:0 4px 16px rgba(255,59,48,.3)}
+        .loading-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,.5);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:500;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px}
+        .loading-overlay.show{display:flex}
+        .loading-spinner{width:40px;height:40px;border:4px solid var(--glass-border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+        .loading-text{font-size:14px;color:var(--text);font-weight:600}
+        .toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);opacity:0;pointer-events:none;background:var(--glass-bg-heavy);backdrop-filter:blur(var(--blur-strong)) saturate(180%);-webkit-backdrop-filter:blur(var(--blur-strong)) saturate(180%);color:var(--text);padding:14px 28px;border-radius:20px;font-size:14px;font-weight:700;z-index:1000;box-shadow:0 8px 32px rgba(0,0,0,.15);border:1px solid var(--glass-border);transition:opacity .3s var(--ease);white-space:nowrap;max-width:90%}
+        .toast.show{opacity:1;animation:toastIn .4s var(--spring) both}
+        @keyframes toastIn{from{transform:translateX(-50%) translateY(120px);opacity:0}to{transform:translateX(-50%) translateY(0);opacity:1}}
+        .toast.success{background:var(--success);color:#fff;border-color:transparent}
+        .toast.error{background:var(--danger);color:#fff;border-color:transparent}
+        .toast.info{background:var(--accent);color:#fff;border-color:transparent}
+        .spinner{width:18px;height:18px;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;display:none}
+        @keyframes spin{to{transform:rotate(360deg)}}
+        .pull-indicator{position:fixed;top:-60px;left:0;right:0;height:60px;display:flex;align-items:center;justify-content:center;gap:8px;z-index:99;background:var(--glass-bg-heavy);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 2px 16px rgba(0,0,0,.06);border-bottom:1px solid var(--glass-border);transition:top .3s var(--spring);font-size:13px;font-weight:600;color:var(--text-light)}
+        .pull-indicator.show{top:0}
+        .pull-spinner{width:18px;height:18px;border:3px solid var(--glass-border);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite}
+        /* CELEBRATION */
+        .celebration{position:fixed;top:0;left:0;right:0;bottom:0;z-index:9999;pointer-events:none;display:none}
+        .celebration.show{display:block}
+        .celebration-bg{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.4);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:celebFade .6s ease forwards}
+        .celebration-msg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);background:var(--glass-bg-heavy);backdrop-filter:blur(var(--blur-strong)) saturate(180%);-webkit-backdrop-filter:blur(var(--blur-strong)) saturate(180%);border-radius:28px;padding:32px 40px;text-align:center;box-shadow:0 16px 80px rgba(0,0,0,.2),var(--glass-highlight);border:1px solid var(--glass-border);animation:celebPop .5s .2s var(--spring) forwards;z-index:2}
+        .celebration-msg-emoji{font-size:56px;display:block;margin-bottom:10px;animation:celebSpin 1s .4s ease forwards}
+        .celebration-msg-text{font-size:24px;font-weight:800;color:var(--text);display:block;line-height:1.3;letter-spacing:-.3px}
+        .celebration-msg-sub{font-size:15px;font-weight:600;color:var(--text-light);display:block;margin-top:8px}
+        .confetti-canvas{position:absolute;top:0;left:0;width:100%;height:100%;z-index:1}
+        @keyframes celebFade{0%{opacity:0}20%{opacity:1}80%{opacity:1}100%{opacity:0}}
+        @keyframes celebPop{0%{transform:translate(-50%,-50%) scale(0) rotate(-8deg)}60%{transform:translate(-50%,-50%) scale(1.08) rotate(2deg)}100%{transform:translate(-50%,-50%) scale(1) rotate(0)}}
+        @keyframes celebSpin{0%{transform:rotateY(0)}50%{transform:rotateY(180deg)}100%{transform:rotateY(360deg)}}
+        /* SPLASH */
+        .splash{position:fixed;top:0;left:0;right:0;bottom:0;background:var(--glass-bg-heavy);backdrop-filter:blur(var(--blur-strong)) saturate(180%);-webkit-backdrop-filter:blur(var(--blur-strong)) saturate(180%);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .5s ease,visibility .5s ease}
+        .splash.hide{opacity:0;visibility:hidden;pointer-events:none}
+        .splash-icon{font-size:60px;animation:splashBounce 1.2s var(--spring) infinite}
+        .splash-title{color:var(--text);font-size:24px;font-weight:800;letter-spacing:-.5px}
+        .splash-sub{color:var(--text-light);font-size:14px;font-weight:500}
+        .splash-greeting{color:var(--accent);font-size:17px;font-weight:700;margin-bottom:4px}
+        .splash-loader{width:44px;height:44px;border:4px solid var(--glass-border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+        @keyframes splashBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+        /* STALE BANNER */
+        .stale-banner{display:none;background:rgba(255,149,0,.15);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:var(--warning);padding:10px 16px;font-size:12px;font-weight:700;border-bottom:1px solid var(--glass-border);align-items:center;justify-content:space-between;gap:10px}
+        .stale-banner.show{display:flex}
+        .stale-banner-text{flex:1;display:flex;align-items:center;gap:6px;line-height:1.3}
+        .stale-banner-icon{font-size:14px}
+        .stale-banner-btn{background:var(--warning);color:#fff;border:none;padding:7px 14px;border-radius:10px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .2s var(--spring)}
+        .stale-banner-btn:active{transform:scale(.92)}
+    </style>
+</head>
+<body>
+    <div class="bg-mesh"></div>
+    <!-- CELEBRATION OVERLAY -->
+    <div class="celebration" id="celebration">
+        <div class="celebration-bg"></div>
+        <canvas class="confetti-canvas" id="confettiCanvas"></canvas>
+        <div class="celebration-msg">
+            <span class="celebration-msg-emoji" id="celebEmoji">&#127881;</span>
+            <span class="celebration-msg-text" id="celebText">Job Completed!</span>
+            <span class="celebration-msg-sub" id="celebSub">Great work!</span>
+        </div>
+    </div>
+
+    <!-- SPLASH SCREEN -->
+    <div class="splash" id="splash">
+        <div class="splash-greeting" id="splashGreeting"></div>
+        <div class="splash-title">WorkLog Tracker</div>
+        <div class="splash-sub" id="splashText">Loading your data...</div>
+        <div class="splash-loader"></div>
+    </div>
+
+    <div class="pull-indicator" id="pullIndicator"><div class="pull-spinner"></div><span id="pullText">Refreshing...</span></div>
+
+    <div class="header">
+        <div class="header-top">
+            <div><h1><span>&#9881;</span> WorkLog Tracker</h1><div class="header-date" id="headerDate"></div></div>
+            <div style="display:flex;align-items:center;gap:8px">
+                <div class="sync-status"><span class="sync-dot" id="syncDot"></span><span id="syncText">Checking...</span></div>
+                <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle dark mode">&#9728;</button>
+            </div>
+        </div>
+        <div class="time-filters">
+            <button class="time-chip active" onclick="setTimeFilter('all',this)">All</button>
+            <button class="time-chip" onclick="setTimeFilter('today',this)">Today</button>
+            <button class="time-chip" onclick="setTimeFilter('yesterday',this)">Yesterday</button>
+            <button class="time-chip" onclick="setTimeFilter('2days',this)">2 Days Ago</button>
+            <button class="time-chip" onclick="setTimeFilter('week',this)">This Week</button>
+            <button class="time-chip" onclick="setTimeFilter('lastweek',this)">Last Week</button>
+            <button class="time-chip" onclick="setTimeFilter('month',this)">This Month</button>
+        </div>
+    </div>
+
+    <!-- STALE DATA BANNER (shows when serving cached data because network failed) -->
+    <div class="stale-banner" id="staleBanner">
+        <div class="stale-banner-text"><span class="stale-banner-icon">&#9888;</span><span id="staleBannerText">Showing cached data (offline)</span></div>
+        <button class="stale-banner-btn" onclick="forceRefresh()">&#8635; Refresh</button>
+    </div>
+
+    <div class="main-content">
+        <div class="stock-section">
+            <div class="stock-section-title">Stock Overview</div>
+            <div class="stock-scroll" id="stockContainer"><div class="stock-empty">Loading stock...</div></div>
+        </div>
+        <div class="section-divider"></div>
+        <div class="active-section" id="activeSection" style="display:none">
+            <div class="active-header"><div class="active-title">Active Jobs <span class="active-count" id="activeCount">0</span></div></div>
+            <div class="active-scroll" id="activeContainer"></div>
+        </div>
+        <div class="section-divider" id="activeDivider" style="display:none"></div>
+        <div class="history-section">
+            <div class="history-header"><div class="history-title">Recent Work</div></div>
+            <div class="stats-row"><div class="stat-pill">Showing <b id="statFiltered">0</b></div><div class="stat-pill">Total <b id="statTotal">0</b></div></div>
+            <div id="logList"><div class="empty-state"><div class="empty-icon">&#128203;</div><div class="empty-text">No work logs yet</div><div class="empty-hint">Tap + to log your first entry!</div></div></div>
+        </div>
+    </div>
+
+    <button class="fab" onclick="openForm()">+</button>
+
+    <!-- FORM -->
+    <div class="form-overlay" id="formOverlay" onclick="closeFormOverlay(event)">
+        <div class="form-sheet" onclick="event.stopPropagation()">
+            <div class="form-handle"></div>
+            <div class="form-title">Log New Work<button class="form-close" onclick="closeForm()">&times;</button></div>
+            <form id="workForm" onsubmit="saveWorkLog(event)">
+                <div class="form-group"><label>Date</label><input type="date" id="logDate" required></div>
+                <div class="form-group"><label>Machine / Product</label><input type="text" id="logMachine" list="machineList" placeholder="Type or select..." required autocomplete="off"><datalist id="machineList"></datalist></div>
+                <div class="form-group"><label>Work Type</label><select id="logWorkType" required><option value="Assembly">Assembly</option><option value="Testing">Testing</option><option value="Repair">Repair</option><option value="Part Replacement">Part Replacement</option><option value="Packing">Packing</option><option value="Quality Check">Quality Check</option><option value="Installation">Installation</option><option value="Other">Other</option></select></div>
+                <div class="form-group"><label>Quantity</label><input type="number" id="logQuantity" min="1" value="1" required></div>
+                <div class="form-group"><label>Status</label><select id="logStatus"><option value="Completed">Completed</option><option value="In Progress">In Progress</option><option value="On Hold">On Hold</option></select></div>
+                <div class="form-group"><label>Notes</label><textarea id="logNotes" placeholder="What work was done..."></textarea></div>
+                <div class="form-group">
+                    <label>Photo (Optional)</label>
+                    <div class="photo-section" id="photoSection"><div class="photo-icon" id="photoIcon">&#128247;</div><div class="photo-label" id="photoLabel">Tap buttons to add photo</div><div class="photo-hint">Saved to Google Sheet</div><img class="photo-preview" id="photoPreview"></div>
+                    <div class="photo-buttons"><button type="button" class="photo-btn camera" onclick="document.getElementById('cameraInput').click()">&#128247; Camera</button><button type="button" class="photo-btn gallery" onclick="document.getElementById('photoInput').click()">&#128248; Gallery</button><button type="button" class="photo-btn remove" id="btnRemovePhoto" onclick="removePhoto('form')">&#10006; Remove</button></div>
+                    <input type="file" class="hidden-input" id="photoInput" accept="image/*" onchange="handlePhoto(event,'form')">
+                    <input type="file" class="hidden-input" id="cameraInput" accept="image/*" capture="environment" onchange="handlePhoto(event,'form')">
+                </div>
+                <button type="submit" class="btn btn-primary" id="btnSave"><span id="btnSaveText">&#10003; Save Work Log</span><div class="spinner" id="btnSpinner"></div></button>
+                <button type="button" class="btn btn-secondary" style="margin-top:8px" onclick="closeForm()">Cancel</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- SOLD MODAL -->
+    <div class="sold-modal" id="soldModal"><div class="sold-box">
+        <div class="modal-title">Record Sale</div><div class="modal-subtitle" id="soldMachineName"></div>
+        <div class="modal-input-row"><input type="number" id="soldQty" min="1" value="1"><span style="font-size:14px;color:var(--text-light);font-weight:600">units</span></div>
+        <div class="modal-2btns"><button class="modal-cancel" onclick="closeModal('soldModal')">Cancel</button><button class="modal-confirm-red" onclick="confirmSell()">Confirm Sale</button></div>
+    </div></div>
+
+    <!-- UPDATE MODAL -->
+    <div class="update-modal" id="updateModal"><div class="update-box">
+        <div class="modal-title">Log Daily Update</div><div class="modal-subtitle" id="updateMachineName"></div>
+        <textarea class="update-note" id="updateNote" placeholder="What did you do today?"></textarea>
+        <div class="mini-photo-section" id="updatePhotoSection">
+            <div style="font-size:12px;color:var(--text-light)">&#128247; Photo (optional)</div>
+            <img class="mini-photo-preview" id="updatePhotoPreview">
+            <div class="mini-photo-btns"><button type="button" class="mini-photo-btn cam" onclick="document.getElementById('updateCameraInput').click()">&#128247;</button><button type="button" class="mini-photo-btn gal" onclick="document.getElementById('updatePhotoInput').click()">&#128248;</button><button type="button" class="mini-photo-btn rem" id="updateBtnRem" onclick="removePhoto('update')">&#10006;</button></div>
+            <input type="file" class="hidden-input" id="updatePhotoInput" accept="image/*" onchange="handlePhoto(event,'update')">
+            <input type="file" class="hidden-input" id="updateCameraInput" accept="image/*" capture="environment" onchange="handlePhoto(event,'update')">
+        </div>
+        <div class="modal-2btns" style="margin-top:16px"><button class="modal-cancel" onclick="closeModal('updateModal')">Cancel</button><button class="modal-confirm-amber" onclick="confirmUpdate()">Save Update</button></div>
+    </div></div>
+
+    <!-- COMPLETE MODAL -->
+    <div class="complete-modal" id="completeModal"><div class="complete-box">
+        <div class="modal-title">Complete Job</div><div class="modal-subtitle" id="completeMachineName"></div>
+        <div class="modal-remaining" id="completeRemaining"></div>
+        <button class="modal-single-btn" id="completeAllBtn" style="background:var(--success);color:#fff" onclick="confirmCompleteAll()"></button>
+        <div class="modal-input-row"><input type="number" id="completeQty" min="1" value="1"><span style="font-size:14px;color:var(--text-light);font-weight:600">units</span></div>
+        <div class="mini-photo-section" id="completePhotoSection">
+            <div style="font-size:12px;color:var(--text-light)">&#128247; Photo (optional)</div>
+            <img class="mini-photo-preview" id="completePhotoPreview">
+            <div class="mini-photo-btns"><button type="button" class="mini-photo-btn cam" onclick="document.getElementById('completeCameraInput').click()">&#128247;</button><button type="button" class="mini-photo-btn gal" onclick="document.getElementById('completePhotoInput').click()">&#128248;</button><button type="button" class="mini-photo-btn rem" id="completeBtnRem" onclick="removePhoto('complete')">&#10006;</button></div>
+            <input type="file" class="hidden-input" id="completePhotoInput" accept="image/*" onchange="handlePhoto(event,'complete')">
+            <input type="file" class="hidden-input" id="completeCameraInput" accept="image/*" capture="environment" onchange="handlePhoto(event,'complete')">
+        </div>
+        <div class="modal-2btns"><button class="modal-cancel" onclick="closeModal('completeModal')">Cancel</button><button class="modal-confirm-green" onclick="confirmCompleteQty()">Complete</button></div>
+    </div></div>
+
+    <!-- ADD TO STOCK PROMPT -->
+    <div class="stockprompt-modal" id="stockPromptModal"><div class="stockprompt-box">
+        <div class="stockprompt-icon">&#128230;</div>
+        <div class="modal-title">Add to Stock?</div>
+        <div class="modal-subtitle" id="stockPromptMachine"></div>
+        <div class="stockprompt-detail" id="stockPromptDetail"></div>
+        <div class="modal-2btns"><button class="modal-cancel" onclick="declineAddToStock()">No</button><button class="modal-confirm-green" id="stockPromptYes" onclick="confirmAddToStock()">Yes, Add</button></div>
+    </div></div>
+
+    <!-- TIMELINE -->
+    <div class="timeline-modal" id="timelineModal">
+        <div class="timeline-header"><h3 id="timelineTitle">Timeline</h3><button class="timeline-close" onclick="closeModal('timelineModal')">&times;</button></div>
+        <div class="timeline-body" id="timelineBody"></div>
+    </div>
+
+    <!-- PHOTO VIEWER -->
+    <div class="modal-overlay" id="photoModal" onclick="closeModal('photoModal')"><button class="modal-close" onclick="closeModal('photoModal')">&#10005;</button><img id="modalImage" src=""></div>
+
+    <!-- CONFIRM DELETE -->
+    <div class="confirm-overlay" id="confirmOverlay"><div class="confirm-box">
+        <div class="confirm-title">Delete Entry?</div><div class="confirm-msg">This work log will be permanently removed.</div>
+        <div class="confirm-btns"><button class="confirm-cancel" onclick="closeModal('confirmOverlay')">Cancel</button><button class="confirm-delete" id="btnConfirmDelete">Delete</button></div>
+    </div></div>
+
+    <!-- LOADING -->
+    <div class="loading-overlay" id="loading"><div class="loading-spinner"></div><div class="loading-text" id="loadingText">Saving...</div></div>
+
+    <!-- TOAST -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ===== CONFIG =====
+        let SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyw2IBVymzzCgFj9H2PB-zmegMeDELws3BXQXYUUpu0NLrrzGBhijWNSzP1vmIC2VLS/exec';
+        let allEntries = [], activeJobs = [], stockData = {};
+        let currentTimeFilter = 'all';
+        let formImage = '', updateImage = '', completeImage = '';
+        let pendingDeleteId = null, pendingSellMachine = '';
+        let pendingUpdateId = null, pendingCompleteId = null, pendingCompleteJob = null;
+        let pendingStockMachine = '', pendingStockQty = 0;
+
+        // ===== REFRESH STATE (anti-race / anti-stale) =====
+        // Dedup: only one refresh runs at a time. Others queued and coalesced.
+        let isRefreshing = false;
+        let pendingRefresh = false;
+        // Track in-flight writes so refreshes can wait until server commits them.
+        let pendingWrites = 0;
+        let lastWriteAt = 0;            // ms timestamp of the most recent POST
+        let lastReadAt = 0;             // ms timestamp of the most recent successful GET
+        let lastWriteSignature = null;  // {action,id,qty} of last write - used to detect propagation
+        // Optimistic local overrides keyed by entry id; survives until a fresh server read confirms.
+        let optimisticOverrides = {};   // { id: { status, completedQty, ... } }
+        let didInitialLoad = false;
+        // Track whether current view is from cache (true) or fresh from server (false).
+        let showingCachedData = false;
+        let cachedDataAge = 0;          // ms timestamp when the cache was originally written
+
+        // ===== CACHE BUSTER =====
+        // Apps Script responses can be cached by the browser or intermediate proxies.
+        // Adding a unique _t param forces a fresh request every time.
+        function cacheBust(url){
+            var sep = url.indexOf('?') >= 0 ? '&' : '?';
+            return url + sep + '_t=' + Date.now();
+        }
+
+        // ===== INDEXEDDB PHOTO CACHE =====
+        // Photos are the #1 data usage (99.3% of payload).
+        // Once a photo is downloaded, we cache it in IndexedDB forever.
+        // Subsequent refreshes NEVER re-download the same photo.
+        // Key = entry ID + stage index, Value = base64 photo string.
+        let photoDB = null;
+        let photoDBIniting = null;
+        function initPhotoDB(){
+            if(photoDB)return Promise.resolve(photoDB);
+            if(photoDBIniting)return photoDBIniting;
+            photoDBIniting = new Promise(function(resolve, reject){
+                if(!('indexedDB' in window)){
+                    resolve(null);  // IndexedDB not available - skip caching
+                    return;
+                }
+                try{
+                    var req = indexedDB.open('WorkLogPhotos', 1);
+                    req.onupgradeneeded = function(e){
+                        var db = e.target.result;
+                        if(!db.objectStoreNames.contains('photos')){
+                            db.createObjectStore('photos', {keyPath: 'key'});
+                        }
+                    };
+                    req.onsuccess = function(e){
+                        photoDB = e.target.result;
+                        resolve(photoDB);
+                    };
+                    req.onerror = function(){
+                        resolve(null);  // Fail gracefully - just don't cache
+                    };
+                }catch(e){
+                    resolve(null);
+                }
+            });
+            return photoDBIniting;
+        }
+        function dbSetPhoto(key, photo){
+            return initPhotoDB().then(function(db){
+                if(!db)return;
+                return new Promise(function(resolve){
+                    try{
+                        var tx = db.transaction('photos', 'readwrite');
+                        tx.objectStore('photos').put({key:key, photo:photo, ts:Date.now()});
+                        tx.oncomplete = function(){resolve()};
+                        tx.onerror = function(){resolve()};
+                    }catch(e){resolve()}
+                });
+            });
+        }
+        function dbGetPhoto(key){
+            return initPhotoDB().then(function(db){
+                if(!db)return null;
+                return new Promise(function(resolve){
+                    try{
+                        var tx = db.transaction('photos', 'readonly');
+                        var req = tx.objectStore('photos').get(key);
+                        req.onsuccess = function(){
+                            resolve(req.result ? req.result.photo : null);
+                        };
+                        req.onerror = function(){resolve(null)};
+                    }catch(e){resolve(null)}
+                });
+            });
+        }
+        // Fetch a photo on demand: check IndexedDB first, then fetch from server
+        // and cache the result. Used by the lazy image loader.
+        function fetchPhotoOnDemand(entryId, stage){
+            var key = stage != null ? (entryId + '_' + stage) : String(entryId);
+            return dbGetPhoto(key).then(function(cached){
+                if(cached)return cached;
+                // Not in cache - fetch from server
+                var url = SCRIPT_URL + '?mode=photo&id=' + encodeURIComponent(entryId);
+                if(stage != null)url += '&stage=' + stage;
+                return fetchWithTimeout(url, 15000).then(function(res){
+                    if(!res.ok)throw new Error('HTTP ' + res.status);
+                    return res.json();
+                }).then(function(result){
+                    var photo = result.photo || '';
+                    if(photo){
+                        dbSetPhoto(key, photo);  // cache for next time
+                    }
+                    return photo;
+                }).catch(function(){
+                    return '';
+                });
+            });
+        }
+
+        // ===== STALE BANNER =====
+        function showStaleBanner(text){
+            showingCachedData = true;
+            var el = document.getElementById('staleBanner');
+            var txt = document.getElementById('staleBannerText');
+            if(txt)txt.textContent = text || 'Showing cached data (offline)';
+            if(el)el.classList.add('show');
+        }
+        function hideStaleBanner(){
+            showingCachedData = false;
+            var el = document.getElementById('staleBanner');
+            if(el)el.classList.remove('show');
+        }
+        // Format cache age for display: "5 min ago", "2 hr ago", "3 days ago"
+        function formatAge(ms){
+            if(!ms)return 'unknown time ago';
+            var diff = Date.now() - ms;
+            var min = Math.floor(diff/60000);
+            if(min < 1)return 'just now';
+            if(min < 60)return min + ' min ago';
+            var hr = Math.floor(min/60);
+            if(hr < 24)return hr + ' hr ago';
+            var d = Math.floor(hr/24);
+            return d + ' day' + (d>1?'s':'') + ' ago';
+        }
+        // Force refresh: clears cache flag and runs a full refresh.
+        async function forceRefresh(){
+            hideStaleBanner();
+            var ind = document.getElementById('pullIndicator');
+            var txt = document.getElementById('pullText');
+            if(ind && txt){ind.classList.add('show');txt.textContent='Refreshing...'}
+            try{
+                // Force full sync (no incremental) - clears stale data
+                await refreshData(false, null, true);
+                showToast('Refreshed!','success');
+            }finally{
+                if(ind)setTimeout(function(){ind.classList.remove('show')},400);
+            }
+        }
+
+        // ===== MACHINE LIST =====
+        function getMachineList(){return JSON.parse(localStorage.getItem('machineList')||'[]')}
+        function saveMachineName(n){const l=getMachineList();if(!l.includes(n)){l.push(n);localStorage.setItem('machineList',JSON.stringify(l))}updateMachineDatalist()}
+        function updateMachineDatalist(){const l=getMachineList();const f=[...new Set(allEntries.map(e=>e.machine))];const c=[...new Set([...l,...f])];document.getElementById('machineList').innerHTML=c.map(m=>'<option value="'+esc(m)+'">').join('')}
+
+        // ===== DATE =====
+        function toLocalDateStr(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+        function getDateStr(o){const d=new Date();d.setDate(d.getDate()+o);return toLocalDateStr(d)}
+        function getWeekDates(o){const n=new Date();const day=n.getDay();const mon=new Date(n);mon.setDate(n.getDate()-day+(day===0?-6:1)+(o*7));const sun=new Date(mon);sun.setDate(mon.getDate()+6);return{start:toLocalDateStr(mon),end:toLocalDateStr(sun)}}
+        function getMonthDates(o){const n=new Date();const f=new Date(n.getFullYear(),n.getMonth()+o,1);const l=new Date(n.getFullYear(),n.getMonth()+o+1,0);return{start:toLocalDateStr(f),end:toLocalDateStr(l)}}
+        function normalizeDate(raw){if(!raw)return'';const s=String(raw).trim();if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;try{const d=new Date(s);if(!isNaN(d.getTime()))return toLocalDateStr(d)}catch(e){return s}}
+        function matchesTimeFilter(ds,f){if(f==='all')return true;if(f==='today')return ds===getDateStr(0);if(f==='yesterday')return ds===getDateStr(-1);if(f==='2days')return ds===getDateStr(-2);if(f==='week'){const w=getWeekDates(0);return ds>=w.start&&ds<=w.end}if(f==='lastweek'){const w=getWeekDates(-1);return ds>=w.start&&ds<=w.end}if(f==='month'){const m=getMonthDates(0);return ds>=m.start&&ds<=m.end}return true}
+
+        // ===== SYNC =====
+        function setSyncStatus(s){const d=document.getElementById('syncDot');const t=document.getElementById('syncText');d.className='sync-dot '+s;t.textContent=s==='online'?'Online':s==='syncing'?'Syncing...':s==='error'?'Error':'Offline'}
+        function updateSyncTime(){const ts=new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});document.getElementById('syncText').innerHTML='<span style="color:#94a3b8">Synced</span> <span style="color:var(--success)">'+ts+'</span>'}
+
+        // ===== DARK MODE TOGGLE =====
+        // Reads saved theme from localStorage and applies it on load.
+        // Three states: null (auto, follows system), 'dark', 'light'.
+        function applySavedTheme(){
+            var saved = localStorage.getItem('theme');
+            if(saved === 'dark' || saved === 'light'){
+                document.documentElement.setAttribute('data-theme', saved);
+            }
+            updateThemeToggleIcon();
+        }
+        function updateThemeToggleIcon(){
+            var btn = document.getElementById('themeToggle');
+            if(!btn)return;
+            var current = document.documentElement.getAttribute('data-theme');
+            if(!current){
+                // Auto mode - check system preference
+                current = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+            }
+            btn.innerHTML = current === 'dark' ? '&#9788;' : '&#9728;';  // ☾ moon or ☀ sun
+            btn.title = current === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+        }
+        function toggleTheme(){
+            var current = document.documentElement.getAttribute('data-theme');
+            // Determine effective current theme (auto -> check system)
+            if(!current){
+                current = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+            }
+            // Toggle to opposite
+            var next = current === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            localStorage.setItem('theme', next);
+            updateThemeToggleIcon();
+            // Haptic feedback on mobile
+            if(navigator.vibrate)navigator.vibrate(10);
+        }
+        // Apply saved theme ASAP to prevent flash of wrong theme
+        applySavedTheme();
+
+        // ===== INIT =====
+        function getGreeting(){const h=new Date().getHours();if(h<12)return'&#127749; Good Morning';if(h<17)return'&#127774; Good Afternoon';return'&#127769; Good Evening'}
+        function getMotivation(){const h=new Date().getHours();const morning=["Start the day strong!","Let us build something great today!","Fresh day, fresh energy!","Ready to crush it today!","Another day, another opportunity!"];const afternoon=["Keep the momentum going!","Halfway there, stay focused!","Great work so far, keep it up!","You are doing amazing!","Steady hands, quality work!"];const evening=["Almost done for the day!","Finish strong today!","Time to wrap up nicely!","Great shift today!","Rest well, you earned it!"];const pool=h<12?morning:h<17?afternoon:evening;return pool[Math.floor(Math.random()*pool.length)]}
+        function getTodayCount(){return allEntries.filter(e=>normalizeDate(e.date)===getDateStr(0)&&!String(e.workType||'').includes('(Update')).length}
+        function getMotivationalToast(action){const count=getTodayCount();if(action==='save'){if(count<=1)return'First task logged!';if(count<=3)return'Good start! '+count+' tasks done!';if(count<=6)return count+' tasks! You are on fire!';if(count<=9)return count+' tasks! Machine is running hot!';return'Unstoppable! '+count+' tasks today!'}if(action==='complete'){if(count<=1)return'Another one done! Keep going!';if(count<=3)return'Nice! '+count+' completed today!';if(count<=6)return count+' completions! Productive day!';return count+' completions! Stellar work!'}if(action==='sell'){if(count<=1)return'First sale of the day!';if(count<=3)return'Business is rolling! '+count+' sold!';return count+' sales! Great day!'}return'Well done!'}
+
+        // ===== CELEBRATION CONFETTI =====
+        function showCelebration(title,subtitle){
+            const emojis=['&#127881;','&#127942;','&#127941;','&#11088;','&#128640;','&#128293;','&#127775;'];
+            const subs=['Well done!','Keep it up!','Amazing work!','You are a star!','Outstanding!','Fantastic!','Crushing it!'];
+            document.getElementById('celebEmoji').innerHTML=emojis[Math.floor(Math.random()*emojis.length)];
+            document.getElementById('celebText').textContent=title||'Job Completed!';
+            document.getElementById('celebSub').textContent=subtitle||subs[Math.floor(Math.random()*subs.length)];
+            const el=document.getElementById('celebration');
+            el.classList.remove('show');
+            void el.offsetWidth;
+            el.classList.add('show');
+            startConfetti();
+            setTimeout(()=>{el.classList.remove('show');stopConfetti()},3200);
+        }
+        let confettiAnim=null,confettiParticles=[];
+        function startConfetti(){
+            const canvas=document.getElementById('confettiCanvas');
+            const ctx=canvas.getContext('2d');
+            canvas.width=window.innerWidth;
+            canvas.height=window.innerHeight;
+            confettiParticles=[];
+            const colors=['#f59e0b','#22c55e','#3b82f6','#ef4444','#a855f7','#ec4899','#14b8a6','#f97316'];
+            for(let i=0;i<120;i++){
+                confettiParticles.push({
+                    x:Math.random()*canvas.width,
+                    y:Math.random()*canvas.height-canvas.height,
+                    w:Math.random()*8+4,
+                    h:Math.random()*6+3,
+                    color:colors[Math.floor(Math.random()*colors.length)],
+                    vx:(Math.random()-0.5)*4,
+                    vy:Math.random()*3+2,
+                    rot:Math.random()*360,
+                    rotV:(Math.random()-0.5)*10,
+                    osc:Math.random()*Math.PI*2
+                });
+            }
+            function draw(){
+                ctx.clearRect(0,0,canvas.width,canvas.height);
+                confettiParticles.forEach(function(p){
+                    p.x+=p.vx+Math.sin(p.osc)*0.8;
+                    p.y+=p.vy;
+                    p.rot+=p.rotV;
+                    p.osc+=0.04;
+                    p.vy+=0.04;
+                    ctx.save();
+                    ctx.translate(p.x,p.y);
+                    ctx.rotate(p.rot*Math.PI/180);
+                    ctx.fillStyle=p.color;
+                    ctx.globalAlpha=Math.max(0,1-(p.y/canvas.height)*0.5);
+                    ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+                    ctx.restore();
+                });
+                confettiAnim=requestAnimationFrame(draw);
+            }
+            draw();
+        }
+        function stopConfetti(){
+            if(confettiAnim){cancelAnimationFrame(confettiAnim);confettiAnim=null}
+            const canvas=document.getElementById('confettiCanvas');
+            const ctx=canvas.getContext('2d');
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            confettiParticles=[];
+        }
+        function hideSplash(){
+            var s=document.getElementById('splash');
+            if(!s||!s.parentNode)return;
+            var st=document.getElementById('splashText');
+            if(st&&st.parentNode)st.textContent='Ready!';
+            // Fade out
+            s.classList.add('hide');
+            // Remove from DOM after fade
+            setTimeout(function(){
+                if(s.parentNode)s.parentNode.removeChild(s);
+            },500);
+        }
+        function setSplashText(t){var el=document.getElementById('splashText');if(el&&el.parentNode)el.textContent=t}
+
+        document.addEventListener('DOMContentLoaded',()=>{
+            document.getElementById('splashGreeting').innerHTML=getGreeting();
+            document.getElementById('splashText').textContent=getMotivation();
+            document.getElementById('logDate').value=getDateStr(0);
+            document.getElementById('headerDate').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+            // ===== STALE-WHILE-REVALIDATE =====
+            // Render cached data from localStorage IMMEDIATELY so the user never
+            // sees an empty Recent Work section when the splash hides. The
+            // network refresh runs in parallel and silently swaps in fresh data
+            // when it arrives (or shows a stale banner if the network fails).
+            var hasCachedData = false;
+            try{
+                var cachedEntries = JSON.parse(localStorage.getItem('cachedEntries') || '[]');
+                if(Array.isArray(cachedEntries) && cachedEntries.length){
+                    allEntries = cachedEntries;
+                    applyOptimisticOverrides();
+                    renderEntries(allEntries);
+                    document.getElementById('statTotal').textContent = allEntries.length;
+                    // Touch cachedDataAge so the stale banner can show "X min ago"
+                    cachedDataAge = parseInt(localStorage.getItem('cachedEntriesAt') || '0', 10);
+                    hasCachedData = true;
+                }
+            }catch(e){ /* corrupt cache - ignore, will refresh from server */ }
+
+            try{
+                var cachedStock = JSON.parse(localStorage.getItem('cachedStock') || '{}');
+                if(cachedStock && Object.keys(cachedStock).length){
+                    stockData = cachedStock;
+                    renderStock(stockData);
+                }
+            }catch(e){ /* corrupt stock cache - ignore */ }
+
+            // Cache-first render of active jobs is already handled inside
+            // loadActiveJobs() — but we can pre-populate here too so the jobs
+            // section is never empty during the brief splash period.
+            try{
+                var cachedJobs = JSON.parse(localStorage.getItem('cachedActiveJobs') || '[]');
+                if(Array.isArray(cachedJobs) && cachedJobs.length && !activeJobs.length){
+                    activeJobs = cachedJobs;
+                    renderActiveJobs(activeJobs);
+                }
+            }catch(e){ /* ignore */ }
+
+            // ===== SHOW "CACHED DATA" INDICATOR =====
+            // If we rendered cached data, immediately tell the user they're
+            // seeing saved (possibly stale) data while sync runs. The banner
+            // will be hidden automatically when sync succeeds, or its text
+            // updated to "Network failed" if sync fails.
+            if(hasCachedData){
+                var ageText = cachedDataAge ? formatAge(cachedDataAge) : 'a moment ago';
+                showStaleBanner('Showing saved data (' + ageText + ') - syncing...');
+                setSyncStatus('syncing');
+            }else{
+                setSyncStatus('offline');
+            }
+            updateMachineDatalist();
+
+            setSplashText('Connecting to server...');
+
+            // Safety: force hide splash after 8 seconds no matter what.
+            // Cache is already painted, so even if this fires the user sees their data.
+            var safetyTimer=setTimeout(function(){
+                setSplashText(showingCachedData ? 'Offline - showing saved data' : 'Ready');
+                setTimeout(hideSplash, 300);
+            },8000);
+
+            // If we have cached data, hide the splash quickly (within ~500ms) so
+            // the user sees their data right away. The network refresh continues
+            // in the background and silently updates the UI when it arrives.
+            // If we have NO cache (first-time user), we must wait for the network
+            // fetch to return something before hiding the splash.
+            if(hasCachedData){
+                setTimeout(function(){
+                    // Brief splash flash so the user perceives the app loaded,
+                    // then reveal the cached data underneath.
+                    hideSplash();
+                }, 500);
+            }
+
+            // Kick off fresh fetch. refreshData(true) is the initial-load path.
+            // When it completes, we update the splash text (if still visible)
+            // OR just update the sync status indicator in the header.
+            refreshData(true).then(function(){
+                clearTimeout(safetyTimer);
+                if(showingCachedData){
+                    setSplashText('Offline - showing saved data');
+                }else{
+                    setSplashText('Ready!');
+                }
+                // Hide splash (no-op if already hidden). Short delay so the
+                // "Ready!" text is briefly visible before transition.
+                setTimeout(hideSplash, 200);
+            }).catch(function(){
+                clearTimeout(safetyTimer);
+                setSplashText('Showing saved data');
+                setTimeout(hideSplash, 400);
+            });
+        });
+
+        // ===== FETCH HELPERS =====
+        // Wraps fetch with: timeout, cache-busting, no-store.
+        // GET requests bypass browser cache via the _t param so we never
+        // accidentally render stale data from a previous session.
+        function fetchWithTimeout(url,timeoutMs){
+            var bustedUrl = cacheBust(url);
+            if(typeof AbortController!=='undefined'){
+                var controller=new AbortController();
+                var tid=setTimeout(function(){controller.abort()},timeoutMs);
+                return fetch(bustedUrl,{signal:controller.signal,cache:'no-store'})
+                    .then(function(res){clearTimeout(tid);return res})
+                    .catch(function(e){clearTimeout(tid);throw e});
+            }
+            return Promise.race([fetch(bustedUrl,{cache:'no-store'}),new Promise(function(_,reject){setTimeout(function(){reject(new Error('Timeout'))},timeoutMs)})]);
+        }
+
+        // Small sleep helper
+        function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+
+        // ===== REFRESH ENGINE =====
+        // Dedup + queue. Only one refresh runs at a time. Concurrent calls coalesce.
+        // `isInitial` triggers a full reload and re-render of everything.
+        // `expectSignature` (optional) makes the refresh retry until the expected
+        // write signature is observed in server data, then clears optimistic overrides.
+        async function refreshData(isInitial, expectSignature, forceFull){
+            // If a refresh is already in flight, just queue another one.
+            if(isRefreshing){
+                pendingRefresh=true;
+                return;
+            }
+            isRefreshing=true;
+            try{
+                await doRefresh(isInitial, expectSignature, forceFull);
+                while(pendingRefresh){
+                    pendingRefresh=false;
+                    await doRefresh(false, null, false);
+                }
+            }finally{
+                isRefreshing=false;
+            }
+        }
+
+        async function doRefresh(isInitial, expectSignature, forceFull){
+            setSyncStatus('syncing');
+            var anyFresh = false;
+            var anyFailed = false;
+            try{
+                var results = await Promise.allSettled([
+                    loadEntries(expectSignature, function(ok){ if(ok)anyFresh=true; else anyFailed=true; }, forceFull || isInitial),
+                    loadStock(function(ok){ if(ok)anyFresh=true; else anyFailed=true; }),
+                    loadActiveJobs(expectSignature, function(ok){ if(ok)anyFresh=true; else anyFailed=true; })
+                ]);
+                if(anyFresh){
+                    lastReadAt=Date.now();
+                    setSyncStatus('online');updateSyncTime();
+                    if(!anyFailed)hideStaleBanner();
+                }else if(anyFailed){
+                    setSyncStatus('offline');
+                    showStaleBanner('Network failed - showing cached data (' + formatAge(cachedDataAge) + ')');
+                }
+                if(isInitial)didInitialLoad=true;
+            }catch(e){
+                setSyncStatus('offline');
+                showStaleBanner('Network failed - showing cached data (' + formatAge(cachedDataAge) + ')');
+            }
+        }
+
+        // ===== WRITE HELPER =====
+        // Wraps a POST. Records lastWriteAt + signature so refreshData can
+        // retry-until-propagated instead of reading stale data immediately.
+        async function postWrite(payload, signature){
+            pendingWrites++;
+            lastWriteAt=Date.now();
+            if(signature)lastWriteSignature=signature;
+            try{
+                // no-cors POST returns as soon as the request is *sent*,
+                // not when the server commits. Caller MUST refresh afterwards
+                // using refreshData(false, signature) so the engine can retry
+                // until the server reflects the change.
+                await fetch(SCRIPT_URL,{
+                    method:'POST',
+                    mode:'no-cors',
+                    headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify(payload),
+                    cache:'no-store'
+                });
+            }finally{
+                pendingWrites--;
+            }
+        }
+
+        // Check whether server entries reflect our most recent write signature.
+        // Used by loadEntries to decide if we can stop retrying.
+        function signatureReflected(entries){
+            if(!lastWriteSignature)return true;
+            var sig=lastWriteSignature;
+            if(sig.action==='completeJob'){
+                // Look for the parent entry and check completedQty
+                for(var i=0;i<entries.length;i++){
+                    if(String(entries[i].id)===String(sig.id)){
+                        var done=Number(entries[i].completedQty)||0;
+                        if(done>=sig.expectedCompleted)return true;
+                    }
+                }
+                return false;
+            }
+            if(sig.action==='saveLog'){
+                // Look for a new entry with the expected machine+date
+                for(var i=0;i<entries.length;i++){
+                    if(entries[i].machine===sig.machine && String(entries[i].date)===sig.date){
+                        return true;
+                    }
+                }
+                return false;
+            }
+            if(sig.action==='deleteEntry'){
+                for(var i=0;i<entries.length;i++){
+                    if(String(entries[i].id)===String(sig.id))return false;
+                }
+                return true;
+            }
+            if(sig.action==='updateJob'){
+                // updateJob appends a child row with parentId === sig.id
+                for(var i=0;i<entries.length;i++){
+                    if(String(entries[i].parentId)===String(sig.id))return true;
+                }
+                return false;
+            }
+            // Stock writes don't touch entries - clear signature immediately
+            return true;
+        }
+
+        function clearSignatureIfReflected(entries){
+            if(signatureReflected(entries)){
+                // Server confirmed our write. Drop matching optimistic overrides.
+                if(lastWriteSignature){
+                    if(lastWriteSignature.action==='completeJob'||lastWriteSignature.action==='deleteEntry'){
+                        delete optimisticOverrides[lastWriteSignature.id];
+                    }
+                }
+                lastWriteSignature=null;
+            }
+        }
+
+        // ===== MODAL HELPERS =====
+        function closeModal(id){document.getElementById(id).classList.remove('show');if(id==='soldModal')pendingSellMachine='';if(id==='updateModal')pendingUpdateId=null;if(id==='completeModal'){pendingCompleteId=null;pendingCompleteJob=null}}
+        function viewPhoto(src){document.getElementById('modalImage').src=src;document.getElementById('photoModal').classList.add('show')}
+
+        // ===== LAZY LOADING STATE =====
+        // We paginate entries to avoid rendering 100s of cards with huge base64
+        // images at once (which freezes the UI). Load 10 at a time as user scrolls.
+        let entriesPageSize = 10;
+        let entriesVisibleCount = entriesPageSize;
+        let entryImgObserver = null;
+        let entrySentinelObserver = null;
+
+        // Thumbnail cache: maps full base64 -> small base64 thumbnail.
+        // Generating a 240px-wide JPEG thumbnail takes ~10ms and saves us
+        // from re-decoding a 500KB base64 string on every render.
+        let thumbCache = {};
+        let thumbQueue = {};
+        let thumbGenerating = {};
+
+        function makeThumbnail(fullBase64, cb){
+            if(thumbCache[fullBase64]){cb(thumbCache[fullBase64]);return}
+            if(thumbGenerating[fullBase64]){
+                thumbQueue[fullBase64] = thumbQueue[fullBase64] || [];
+                thumbQueue[fullBase64].push(cb);
+                return;
+            }
+            thumbGenerating[fullBase64] = true;
+            // Use createImageBitmap for off-main-thread decoding when available.
+            // This is significantly faster than <img>.src for large base64 strings.
+            var finish = function(bitmap){
+                try{
+                    var c = document.createElement('canvas');
+                    var w = bitmap.width, h = bitmap.height;
+                    // Larger thumbnail (480px) for crisper display on high-DPI screens
+                    var maxW = 480;
+                    if(w > maxW){h = Math.round(h * maxW / w); w = maxW;}
+                    c.width = w; c.height = h;
+                    var ctx = c.getContext('2d');
+                    // High-quality downscale
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
+                    ctx.drawImage(bitmap, 0, 0, w, h);
+                    // Release bitmap memory ASAP
+                    if(bitmap.close && typeof bitmap.close === 'function')bitmap.close();
+                    // Higher JPEG quality for clearer thumbnails
+                    var thumb = c.toDataURL('image/jpeg', 0.82);
+                    thumbCache[fullBase64] = thumb;
+                    delete thumbGenerating[fullBase64];
+                    cb(thumb);
+                }catch(e){
+                    thumbCache[fullBase64] = fullBase64;
+                    delete thumbGenerating[fullBase64];
+                    cb(fullBase64);
+                }
+                if(thumbQueue[fullBase64]){
+                    thumbQueue[fullBase64].forEach(function(w){w(thumbCache[fullBase64])});
+                    delete thumbQueue[fullBase64];
+                }
+            };
+            // Path A: createImageBitmap (modern browsers, faster)
+            if(typeof createImageBitmap === 'function'){
+                try{
+                    // Convert base64 to Blob for createImageBitmap
+                    var arr = fullBase64.split(',');
+                    var mime = (arr[0].match(/data:(.*?);/)||['','image/jpeg'])[1];
+                    var bstr = atob(arr[1] || arr[0]);
+                    var n = bstr.length;
+                    var u8 = new Uint8Array(n);
+                    for(var i=0;i<n;i++)u8[i] = bstr.charCodeAt(i);
+                    var blob = new Blob([u8], {type: mime});
+                    createImageBitmap(blob, {imageOrientation: 'from-image'}).then(function(bmp){
+                        finish(bmp);
+                    }).catch(function(){
+                        // Fallback to <img> path
+                        thumbViaImg(fullBase64, finish);
+                    });
+                }catch(e){
+                    thumbViaImg(fullBase64, finish);
+                }
+            }else{
+                // Path B: legacy <img> path
+                thumbViaImg(fullBase64, finish);
+            }
+        }
+        // Legacy image-based thumbnail generation (fallback for older browsers)
+        function thumbViaImg(fullBase64, finish){
+            var img = new Image();
+            img.onload = function(){finish(img)};
+            img.onerror = function(){
+                thumbCache[fullBase64] = fullBase64;
+                delete thumbGenerating[fullBase64];
+                finish({width:0, height:0, src:fullBase64});
+                if(thumbQueue[fullBase64]){
+                    thumbQueue[fullBase64].forEach(function(w){w(fullBase64)});
+                    delete thumbQueue[fullBase64];
+                }
+            };
+            img.src = fullBase64;
+        }
+
+        function setupEntryImageObserver(){
+            if(!('IntersectionObserver' in window))return null;
+            var obs = new IntersectionObserver(function(entries){
+                entries.forEach(function(entry){
+                    if(entry.isIntersecting){
+                        var el = entry.target;
+                        var entryId = el.getAttribute('data-entry-id');
+                        var fullPhoto = el.getAttribute('data-photo') || '';
+                        if(el.getAttribute('src')){obs.unobserve(el);return;}
+                        // Hint browser to decode off-main-thread
+                        if('decoding' in el)el.decoding = 'async';
+                        el.style.background = 'linear-gradient(110deg,rgba(255,255,255,.4) 30%,rgba(255,255,255,.7) 50%,rgba(255,255,255,.4) 70%)';
+                        el.style.backgroundSize = '200% 100%';
+                        el.style.animation = 'shimmer 1.4s linear infinite';
+                        var showThumb = function(photo){
+                            makeThumbnail(photo, function(thumb){
+                                el.src = thumb;
+                                el.style.background = '';
+                                el.style.animation = '';
+                                // Cache the full photo in IndexedDB for next time
+                                if(entryId)dbSetPhoto(String(entryId), photo);
+                            });
+                        };
+                        if(fullPhoto){
+                            // Photo is in the list response (initial load or v2 backend)
+                            showThumb(fullPhoto);
+                        }else if(entryId){
+                            // Photo not in response - fetch on demand from ?mode=photo
+                            fetchPhotoOnDemand(entryId, null).then(function(photo){
+                                if(photo){
+                                    showThumb(photo);
+                                    // Also cache the full-res in the modal cache
+                                    fullPhotoCache[String(entryId)] = photo;
+                                }else{
+                                    el.style.background = '';
+                                    el.style.animation = '';
+                                    el.style.display = 'none';  // no photo, hide container
+                                }
+                            });
+                        }
+                        obs.unobserve(el);
+                    }
+                });
+            }, {rootMargin: '500px 0px', threshold: 0.01});
+            return obs;
+        }
+
+        // Build a single card's HTML. Shared between initial render + "load more".
+        function buildEntryCard(entry){
+            // List response (backend v3) returns `hasPhoto`, `photoCount`, and `photoBase64`
+            // (latest photo only). Full timeline is fetched on demand via ?mode=timeline&id=X.
+            var photoHtml = (entry.photoBase64 || entry.hasPhoto)
+                ? '<div class="card-photo"><img class="lazy-photo" data-entry-id="'+entry.id+'" data-photo="'+(entry.photoBase64||'')+'" onclick="viewFullPhoto(this)" loading="lazy" decoding="async"></div>'
+                : '';
+            // photoCount comes from backend v3; fall back to timeline.length for v2 backend
+            var photoCount = entry.photoCount != null ? entry.photoCount : (entry.photoTimeline || []).length;
+            var timelineLink = photoCount > 1
+                ? '<div class="card-timeline-link" onclick="openTimeline(\''+entry.id+'\')">&#128247; View all '+photoCount+' photos</div>'
+                : '';
+            var wt = esc(entry.workType).replace(' (Update)','');
+            var isUpdate = String(entry.workType||'').includes('(Update') ? 'update' : '';
+            var parentNote = entry.parentId
+                ? '<div style="font-size:10px;color:var(--accent);margin-top:4px">Job #'+entry.parentId+'</div>'
+                : '';
+            var qd = entry.quantity > 0 ? entry.quantity : '-';
+            var pendingCls = entry._pending ? ' pending' : '';
+            return '<div class="card'+pendingCls+'" data-entry-id="'+esc(String(entry.id))+'"><div class="card-header"><div><div class="card-title">'+esc(entry.machine)+'</div><div class="card-date">'+formatDate(entry.date)+'</div></div><span class="badge badge-'+badgeClass(entry.workType)+' '+isUpdate+'">'+esc(wt)+'</span></div><div class="card-details"><div class="detail-item"><div class="detail-label">Qty</div><div class="detail-value">'+qd+'</div></div><div class="detail-item"><div class="detail-label">Status</div><span class="badge badge-'+badgeClass(entry.status)+'">'+esc(entry.status)+'</span></div></div>'+(entry.notes?'<div class="card-notes">'+esc(entry.notes)+'</div>':'')+photoHtml+timelineLink+parentNote+'<div class="card-actions"><button class="btn-delete" onclick="confirmDelete(\''+entry.id+'\')">&#128465; Delete</button></div></div>';
+        }
+
+        // View a photo in the modal - fetch full size on demand.
+        // Card shows a thumbnail; modal shows the full-resolution image.
+        // Cache of full-resolution photos by entry ID (avoids re-fetching)
+        var fullPhotoCache = {};
+        function viewFullPhoto(imgEl){
+            var entryId = imgEl.getAttribute('data-entry-id');
+            var fullPhoto = imgEl.getAttribute('data-photo');
+            var modal = document.getElementById('photoModal');
+            var modalImg = document.getElementById('modalImage');
+            // Use the current thumbnail as a placeholder
+            modalImg.src = imgEl.src || '';
+            modalImg.style.filter = 'blur(8px)';
+            modal.classList.add('show');
+            var showFull = function(photo){
+                if(photo){
+                    modalImg.src = photo;
+                    modalImg.style.filter = '';
+                    fullPhotoCache[String(entryId)] = photo;
+                    dbSetPhoto(String(entryId), photo);
+                }else{
+                    modalImg.style.filter = '';
+                }
+            };
+            if(fullPhoto){
+                // Photo is available (from list response)
+                var fullImg = new Image();
+                fullImg.onload = function(){showFull(fullPhoto)};
+                fullImg.src = fullPhoto;
+            }else if(entryId){
+                // Fetch on demand via IndexedDB cache or server
+                fetchPhotoOnDemand(entryId, null).then(showFull);
+            }else{
+                viewPhoto(imgEl.src);
+            }
+        }
+
+        // ===== RENDER (paginated + lazy) =====
+        function renderEntries(entries){
+            const list=document.getElementById('logList');
+            const filtered=entries.filter(e=>matchesTimeFilter(normalizeDate(e.date),currentTimeFilter));
+            document.getElementById('statFiltered').textContent=filtered.length;
+
+            if(!filtered.length){
+                list.innerHTML='<div class="empty-state"><div class="empty-icon">&#128203;</div><div class="empty-text">No work logs found</div><div class="empty-hint">Tap + to log a new entry</div></div>';
+                return;
+            }
+
+            // Reset pagination on each full render (filter change -> new list)
+            entriesVisibleCount = Math.min(entriesPageSize, filtered.length);
+
+            var slice = filtered.slice(0, entriesVisibleCount);
+            var html = slice.map(buildEntryCard).join('');
+
+            // Sentinel for infinite scroll
+            if(filtered.length > entriesVisibleCount){
+                html += '<div id="entrySentinel" data-loaded="'+entriesVisibleCount+'" data-total="'+filtered.length+'" style="text-align:center;padding:20px 14px;color:var(--text-light);font-size:13px;font-weight:600"><div style="width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 8px"></div>Loading more... ('+(filtered.length-entriesVisibleCount)+' left)</div>';
+            }
+            list.innerHTML = html;
+
+            // Hook up image observer
+            if(entryImgObserver){entryImgObserver.disconnect();}
+            entryImgObserver = setupEntryImageObserver();
+            if(entryImgObserver){
+                var lazyImgs = list.querySelectorAll('.lazy-photo');
+                lazyImgs.forEach(function(img){entryImgObserver.observe(img)});
+            }else{
+                // No IntersectionObserver support: just set all srcs
+                list.querySelectorAll('.lazy-photo').forEach(function(img){
+                    var p = img.getAttribute('data-photo');
+                    if(p)makeThumbnail(p, function(t){img.src=t});
+                });
+            }
+
+            // Hook up sentinel for infinite scroll
+            setupEntrySentinel(filtered);
+        }
+
+        function setupEntrySentinel(filtered){
+            var sentinel = document.getElementById('entrySentinel');
+            if(!sentinel)return;
+            if(!('IntersectionObserver' in window)){
+                sentinel.style.cursor='pointer';
+                sentinel.onclick=function(){loadMoreEntries(filtered)};
+                return;
+            }
+            if(entrySentinelObserver){entrySentinelObserver.disconnect();}
+            entrySentinelObserver = new IntersectionObserver(function(entries){
+                entries.forEach(function(entry){
+                    if(entry.isIntersecting){loadMoreEntries(filtered);}
+                });
+            }, {rootMargin: '400px 0px', threshold: 0});
+            entrySentinelObserver.observe(sentinel);
+        }
+
+        function loadMoreEntries(filtered){
+            var sentinel = document.getElementById('entrySentinel');
+            if(!sentinel)return;
+            var loaded = parseInt(sentinel.getAttribute('data-loaded') || '0', 10);
+            var total = parseInt(sentinel.getAttribute('data-total') || '0', 10);
+            if(loaded >= total)return;
+
+            var newCount = Math.min(loaded + entriesPageSize, total);
+            var slice = filtered.slice(loaded, newCount);
+            var html = slice.map(buildEntryCard).join('');
+
+            // Insert before sentinel
+            sentinel.insertAdjacentHTML('beforebegin', html);
+
+            // Observe the new lazy images
+            if(entryImgObserver){
+                // Only observe images that don't have a src yet (the new ones)
+                var list = document.getElementById('logList');
+                var newImgs = list.querySelectorAll('.lazy-photo:not([src])');
+                newImgs.forEach(function(img){entryImgObserver.observe(img)});
+            }
+
+            if(newCount >= total){
+                sentinel.remove();
+            }else{
+                sentinel.setAttribute('data-loaded', newCount);
+                sentinel.querySelector('div').nextSibling.textContent = ' Loading more... ('+(total-newCount)+' left)';
+            }
+        }
+
+        // ===== TIME FILTER =====
+        function setTimeFilter(f,el){currentTimeFilter=f;document.querySelectorAll('.time-chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');renderEntries(allEntries)}
+
+        // ===== FORM =====
+        function openForm(){document.getElementById('formOverlay').classList.add('show');document.getElementById('logDate').value=getDateStr(0)}
+        function closeForm(){document.getElementById('formOverlay').classList.remove('show')}
+        function closeFormOverlay(e){if(e.target===e.currentTarget)closeForm()}
+
+        // ===== PHOTO (shared) =====
+        function handlePhoto(e,mode){
+            const file=e.target.files[0];if(!file)return;
+            // Higher quality (was 0.6, now 0.85) for better image clarity
+            compressImage(file,0.85,function(base64){
+                if(mode==='form'){formImage=base64;document.getElementById('photoPreview').src=base64;document.getElementById('photoPreview').style.display='block';document.getElementById('photoIcon').style.display='none';document.getElementById('photoLabel').textContent='Photo added';document.getElementById('photoSection').classList.add('has-photo');document.getElementById('btnRemovePhoto').style.display='block'}
+                else if(mode==='update'){updateImage=base64;document.getElementById('updatePhotoPreview').src=base64;document.getElementById('updatePhotoPreview').style.display='block';document.getElementById('updatePhotoSection').classList.add('has-photo');document.getElementById('updateBtnRem').style.display='block'}
+                else if(mode==='complete'){completeImage=base64;document.getElementById('completePhotoPreview').src=base64;document.getElementById('completePhotoPreview').style.display='block';document.getElementById('completePhotoSection').classList.add('has-photo');document.getElementById('completeBtnRem').style.display='block'}
+            });
+        }
+        function compressImage(file,q,cb){
+            const r=new FileReader();
+            r.onload=function(e){
+                const img=new Image();
+                img.onload=function(){
+                    const c=document.createElement('canvas');
+                    let w=img.width,h=img.height;
+                    // Larger max dimension for better quality (was 800, now 1200)
+                    const m=1200;
+                    if(w>m||h>m){
+                        if(w>h){h=Math.round(h*m/w);w=m}
+                        else{w=Math.round(w*m/h);h=m}
+                    }
+                    c.width=w;c.height=h;
+                    var ctx=c.getContext('2d');
+                    // High-quality downscaling
+                    ctx.imageSmoothingEnabled=true;
+                    ctx.imageSmoothingQuality='high';
+                    ctx.drawImage(img,0,0,w,h);
+                    // Higher JPEG quality (caller now passes 0.85 instead of 0.6)
+                    cb(c.toDataURL(file.type||'image/jpeg',q));
+                };
+                img.src=e.target.result;
+            };
+            r.readAsDataURL(file);
+        }
+        function removePhoto(mode){
+            if(mode==='form'){formImage='';document.getElementById('photoPreview').style.display='none';document.getElementById('photoIcon').style.display='block';document.getElementById('photoLabel').textContent='Tap buttons to add photo';document.getElementById('photoSection').classList.remove('has-photo');document.getElementById('btnRemovePhoto').style.display='none';document.getElementById('photoInput').value='';document.getElementById('cameraInput').value=''}
+            else if(mode==='update'){updateImage='';document.getElementById('updatePhotoPreview').style.display='none';document.getElementById('updatePhotoSection').classList.remove('has-photo');document.getElementById('updateBtnRem').style.display='none'}
+            else if(mode==='complete'){completeImage='';document.getElementById('completePhotoPreview').style.display='none';document.getElementById('completePhotoSection').classList.remove('has-photo');document.getElementById('completeBtnRem').style.display='none'}
+        }
+
+        // ===== SAVE WORK LOG =====
+        async function saveWorkLog(e){
+            e.preventDefault();
+            const machine=document.getElementById('logMachine').value.trim();if(!machine){showToast('Please enter machine name','error');return}
+            saveMachineName(machine);
+            const status=document.getElementById('logStatus').value;
+            const workType=document.getElementById('logWorkType').value;
+            const qty=parseInt(document.getElementById('logQuantity').value)||1;
+            const data={action:'saveLog',date:document.getElementById('logDate').value,machine:machine,workType:workType,quantity:qty,status:status,notes:document.getElementById('logNotes').value.trim(),image:formImage};
+            // Disable button immediately to prevent double tap
+            document.getElementById('btnSave').disabled=true;document.getElementById('btnSaveText').style.display='none';document.getElementById('btnSpinner').style.display='block';
+            try{
+                setSyncStatus('syncing');
+                showToast('Saving...','info');
+                var saveDate = data.date || getDateStr(0);
+                // ===== OPTIMISTIC INSERT =====
+                // Insert a temporary card at the top of the list immediately so the
+                // user sees their new entry without waiting for the server round-trip.
+                // When the signature-aware refresh returns the real entry,
+                // cleanupPendingEntries() will swap this temp out for the real one.
+                var pendingId = 'pending_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
+                var optimisticEntry = {
+                    id: pendingId,
+                    _pending: true,
+                    date: data.date,
+                    machine: machine,
+                    workType: workType,
+                    quantity: qty,
+                    status: status,
+                    notes: data.notes,
+                    photoBase64: formImage || null,
+                    hasPhoto: !!formImage,
+                    photoCount: formImage ? 1 : 0
+                };
+                allEntries.unshift(optimisticEntry);
+                renderEntries(allEntries);
+                document.getElementById('statTotal').textContent=allEntries.length;
+                // Reset form right away so the user can move on
+                document.getElementById('logMachine').value='';document.getElementById('logQuantity').value='1';document.getElementById('logNotes').value='';document.getElementById('logStatus').value='Completed';document.getElementById('logWorkType').value='Assembly';
+                removePhoto('form');closeForm();
+                showToast('Work log saved!','success');
+                setTimeout(()=>showToast(getMotivationalToast('save'),'info'),1500);
+                if(status==='Completed'&&workType==='Packing'){
+                    pendingStockMachine=machine;pendingStockQty=qty;
+                    document.getElementById('stockPromptMachine').textContent=machine;
+                    document.getElementById('stockPromptDetail').textContent=qty+' unit(s) packed. Add to stock?';
+                    document.getElementById('stockPromptModal').classList.add('show');
+                }
+                // Fire POST + signature-aware refresh in the background. Do NOT await —
+                // the optimistic card is already on screen, so the UI stays responsive.
+                postWrite(data, {action:'saveLog', machine:machine, date:saveDate})
+                    .then(function(){ return refreshData(false, true); })
+                    .catch(function(err){
+                        // POST failed (network). Remove the optimistic card and tell the user.
+                        allEntries = allEntries.filter(function(e){ return String(e.id) !== String(pendingId); });
+                        renderEntries(allEntries);
+                        document.getElementById('statTotal').textContent=allEntries.length;
+                        showToast('Save failed. Try again.','error');setSyncStatus('error');
+                    });
+            }catch(err){showToast('Save failed. Try again.','error');setSyncStatus('error')}
+            finally{document.getElementById('btnSave').disabled=false;document.getElementById('btnSaveText').style.display='inline';document.getElementById('btnSpinner').style.display='none'}
+        }
+
+        // ===== ADD TO STOCK CONFIRMATION =====
+        async function confirmAddToStock(){
+            var machine=pendingStockMachine, qty=pendingStockQty;
+            closeModal('stockPromptModal');
+            // Optimistic stock bump
+            if(stockData[machine]){
+                stockData[machine].currentStock=(Number(stockData[machine].currentStock)||0)+qty;
+                renderStock(stockData);
+                localStorage.setItem('cachedStock',JSON.stringify(stockData));
+            }
+            setLoading(true,'Adding to stock...');
+            showToast('Adding to stock...','info');
+            try{
+                setSyncStatus('syncing');
+                await postWrite({action:'addStock',machine:machine,quantity:qty}, null);
+                showToast(qty+' added to stock for '+machine+'!','success');
+                await refreshData();
+            }catch(e){showToast('Stock update failed. Try again.','error');setSyncStatus('error')}
+            finally{setLoading(false)}
+        }
+        function declineAddToStock(){
+            closeModal('stockPromptModal');
+            showToast('Stock not updated','info');
+        }
+
+        // ===== LOAD + RENDER =====
+        // With `expectSignature`, retries up to N times with a short delay until
+        // the server reflects the most recent write, so we don't paint stale data
+        // and then "revert" the optimistic UI.
+        // `statusCb(ok)` is called with true on network success, false on failure.
+        async function loadEntries(expectSignature, statusCb, forceFull){
+            if(!SCRIPT_URL){renderEntries([]);if(statusCb)statusCb(false);return}
+            var maxRetries = expectSignature ? 5 : 2;
+            var delay = 600;
+
+            // ===== INCREMENTAL SYNC =====
+            // Instead of fetching ALL entries every time, we send ?since=<lastServerTime>
+            // and the backend only returns entries newer than that timestamp.
+            // We merge them into existing allEntries (dedupe by ID, newer wins).
+            // This drops refresh payload from ~2.8MB to ~10KB in steady state.
+            //
+            // We force a full sync:
+            //  - On initial load (forceFull=true via refreshData(true))
+            //  - Every 5 minutes (lastFullSyncAt check)
+            //  - When expecting a write signature (need full data to verify)
+            //  - On pull-to-refresh (forceFull=true)
+            var lastServerTime = localStorage.getItem('lastServerTime') || '';
+            var lastFullSyncAt = parseInt(localStorage.getItem('lastFullSyncAt') || '0', 10);
+            var fiveMinMs = 5 * 60 * 1000;
+            var staleFullSync = (Date.now() - lastFullSyncAt) > fiveMinMs;
+            var useIncremental = !forceFull && !expectSignature && !staleFullSync && lastServerTime && allEntries.length > 0;
+
+            for(var attempt=0; attempt<=maxRetries; attempt++){
+                try{
+                    // Build URL with optional ?since= param for incremental sync
+                    var fetchUrl = SCRIPT_URL;
+                    if(useIncremental){
+                        fetchUrl += '?since=' + encodeURIComponent(lastServerTime);
+                        // nophoto=1 strips photoBase64 from response - photos are
+                        // cached in IndexedDB and fetched on demand via ?mode=photo.
+                        // This drops incremental sync from 2.2MB to ~15KB.
+                        fetchUrl += '&nophoto=1';
+                    }
+                    var res=await fetchWithTimeout(fetchUrl,15000);
+                    var contentType = res.headers.get('content-type') || '';
+                    if(contentType.indexOf('application/json') < 0){
+                        throw new Error('Non-JSON response');
+                    }
+                    var result=await res.json();
+                    var fresh = result.entries||[];
+
+                    // If we have a pending write signature, only accept the read
+                    // once the server has propagated the change.
+                    if(expectSignature && !signatureReflected(fresh)){
+                        if(attempt < maxRetries){
+                            await sleep(delay);
+                            delay = Math.min(delay * 1.5, 2000);
+                            continue;
+                        }
+                    }
+
+                    if(useIncremental && fresh.length >= 0){
+                        // ===== MERGE: incremental sync (STRIP PHOTOS) =====
+                        // During incremental sync, we don't want to re-download photos
+                        // that are already in IndexedDB. So we strip photoBase64 from
+                        // the fresh entries before merging - photos will be fetched
+                        // on demand via ?mode=photo when the card scrolls into view.
+                        var existingMap = {};
+                        allEntries.forEach(function(e){
+                            existingMap[String(e.id)] = e;
+                        });
+                        // Replace existing entries with fresh versions, but PRESERVE
+                        // any photoBase64 already in memory (don't re-download it).
+                        fresh.forEach(function(e){
+                            var existing = existingMap[String(e.id)];
+                            if(existing && existing.photoBase64 && !e.photoBase64){
+                                // Keep the existing photo - don't lose it
+                                e.photoBase64 = existing.photoBase64;
+                            }else if(existing && existing.photoBase64 && e.photoBase64){
+                                // Both have photos - keep the existing one (already in memory)
+                                // unless it's a different photo (check via photoCount or timeline length)
+                                // For now, keep existing to avoid re-decoding
+                                e.photoBase64 = existing.photoBase64;
+                            }
+                            // If existing has no photo and fresh has one, use fresh (first time seeing it)
+                            existingMap[String(e.id)] = e;
+                        });
+                        var merged = Object.keys(existingMap).map(function(k){return existingMap[k]});
+                        merged.sort(function(a,b){
+                            return String(b.id).localeCompare(String(a.id));
+                        });
+                        allEntries = merged;
+                    }else{
+                        // ===== FULL SYNC: replace all data (keep photos) =====
+                        // On full sync (initial load, pull-to-refresh), we DO want photos
+                        // so the cards can display them immediately.
+                        allEntries = fresh;
+                        localStorage.setItem('lastFullSyncAt', String(Date.now()));
+                    }
+
+                    // Store serverTime for next incremental sync
+                    if(result.serverTime){
+                        localStorage.setItem('lastServerTime', result.serverTime);
+                    }
+
+                    localStorage.setItem('cachedEntries',JSON.stringify(allEntries));
+                    localStorage.setItem('cachedEntriesAt', String(Date.now()));
+                    cachedDataAge = Date.now();
+                    updateMachineDatalist();
+                    clearSignatureIfReflected(allEntries);
+                    // Drop any _pending optimistic entries once the server has
+                    // returned the matching real entry (signature reflected).
+                    if(expectSignature){
+                        cleanupPendingEntries(allEntries);
+                    }
+                    applyOptimisticOverrides();
+                    if(statusCb)statusCb(true);
+                }catch(e){
+                    if(attempt < maxRetries){
+                        await sleep(delay);
+                        delay = Math.min(delay * 1.5, 2000);
+                        continue;
+                    }
+                    allEntries = JSON.parse(localStorage.getItem('cachedEntries') || '[]');
+                    cachedDataAge = parseInt(localStorage.getItem('cachedEntriesAt') || '0', 10);
+                    applyOptimisticOverrides();
+                    if(statusCb)statusCb(false);
+                }
+                renderEntries(allEntries);
+                document.getElementById('statTotal').textContent=allEntries.length;
+                return;
+            }
+        }
+
+        // Apply any optimistic local overrides on top of server data.
+        // This makes the UI survive a stale read until the server catches up.
+        function applyOptimisticOverrides(){
+            var keys = Object.keys(optimisticOverrides);
+            if(!keys.length)return;
+            for(var i=0;i<allEntries.length;i++){
+                var e=allEntries[i];
+                var ov=optimisticOverrides[String(e.id)];
+                if(ov){
+                    if(ov.status)e.status=ov.status;
+                    if(typeof ov.completedQty==='number')e.completedQty=ov.completedQty;
+                }
+            }
+            // Also filter out deleted entries that the server hasn't removed yet
+            // (they're marked in optimisticOverrides with _deleted=true)
+            // Actually we keep them visible only if they aren't marked _deleted:
+            // when _deleted, drop them from the local view.
+            allEntries = allEntries.filter(function(e){
+                var ov=optimisticOverrides[String(e.id)];
+                return !(ov && ov._deleted);
+            });
+        }
+
+        // ===== DELETE =====
+        function confirmDelete(id){pendingDeleteId=id;document.getElementById('confirmOverlay').classList.add('show');document.getElementById('btnConfirmDelete').onclick=async()=>{await deleteEntry(pendingDeleteId);closeModal('confirmOverlay')}}
+        async function deleteEntry(id){if(!SCRIPT_URL){showToast('No URL configured','error');return}
+            // Animate the card out FIRST (slide right + collapse), then drop
+            // it from the data model. No full-screen loading overlay.
+            var cardEl = document.querySelector('.card[data-entry-id="'+CSS.escape(String(id))+'"]');
+            var finalizeOptimistic = function(){
+                optimisticOverrides[String(id)]={_deleted:true};
+                applyOptimisticOverrides();
+                renderEntries(allEntries);
+                document.getElementById('statTotal').textContent=allEntries.length;
+            };
+            if(cardEl){
+                cardEl.classList.add('leaving');
+                // Wait for the CSS transition (250ms) before removing the element
+                setTimeout(finalizeOptimistic, 260);
+            }else{
+                finalizeOptimistic();
+            }
+            showToast('Deleting...','info');
+            setSyncStatus('syncing');
+            // Fire POST + signature-aware refresh in the background. Do NOT await —
+            // the card is already gone, so there's nothing to block on.
+            postWrite({action:'deleteEntry',id:id}, {action:'deleteEntry', id:id})
+                .then(function(){
+                    showToast('Entry deleted','success');
+                    return refreshData(false, true);
+                })
+                .catch(function(e){
+                    // Roll back the optimistic delete on failure
+                    delete optimisticOverrides[String(id)];
+                    applyOptimisticOverrides();
+                    renderEntries(allEntries);
+                    document.getElementById('statTotal').textContent=allEntries.length;
+                    showToast('Delete failed. Restored.','error');setSyncStatus('error');
+                    return refreshData();
+                });
+        }
+
+        // Remove _pending optimistic entries once a matching real entry exists.
+        // Called after a signature-aware refresh succeeds.
+        function cleanupPendingEntries(entries){
+            var changed = false;
+            var pending = entries.filter(function(e){ return e && e._pending; });
+            if(!pending.length) return;
+            pending.forEach(function(p){
+                // Look for a real (non-pending) entry with the same key fields
+                var match = entries.find(function(e){
+                    if(!e || e._pending) return false;
+                    return String(e.machine)===String(p.machine)
+                        && String(e.date)===String(p.date)
+                        && String(e.workType)===String(p.workType)
+                        && Number(e.quantity)===Number(p.quantity)
+                        && String(e.status)===String(p.status);
+                });
+                if(match){
+                    // If we have a local photo, copy it onto the real entry so the
+                    // card doesn't briefly show a blank photo before the server photo loads.
+                    if(p.photoBase64 && !match.photoBase64){
+                        match.photoBase64 = p.photoBase64;
+                        match.hasPhoto = true;
+                    }
+                    var pid = p.id;
+                    allEntries = allEntries.filter(function(e){ return String(e.id) !== String(pid); });
+                    changed = true;
+                }
+            });
+            if(changed){
+                localStorage.setItem('cachedEntries', JSON.stringify(allEntries));
+            }
+        }
+
+        // ===== ACTIVE JOBS =====
+        async function loadActiveJobs(expectSignature, statusCb){
+            // On entry, immediately render from cache so the section is never empty
+            // (fixes "active job card not showing on second app open").
+            if(!activeJobs.length){
+                try{
+                    var cached = JSON.parse(localStorage.getItem('cachedActiveJobs') || '[]');
+                    if(cached.length){
+                        activeJobs = cached;
+                        renderActiveJobs(activeJobs);
+                    }
+                }catch(e){}
+            }
+            if(!SCRIPT_URL){renderActiveJobs(activeJobs);if(statusCb)statusCb(false);return}
+            var maxRetries = expectSignature ? 5 : 2;
+            var delay = 600;
+            for(var attempt=0; attempt<=maxRetries; attempt++){
+                try{
+                    var res=await fetchWithTimeout(SCRIPT_URL+'?mode=activeJobs',10000);
+                    var contentType = res.headers.get('content-type') || '';
+                    if(contentType.indexOf('application/json') < 0)throw new Error('Non-JSON response');
+                    var result=await res.json();
+                    var fresh=result.activeJobs||[];
+                    // If we just completed a job, server should no longer list it as active.
+                    if(expectSignature && lastWriteSignature && lastWriteSignature.action==='completeJob'){
+                        var stillActive = fresh.some(function(j){return String(j.id)===String(lastWriteSignature.id) && (Number(j.completedQty)||0) < lastWriteSignature.expectedCompleted});
+                        if(stillActive && attempt < maxRetries){
+                            await sleep(delay); delay=Math.min(delay*1.5,2000); continue;
+                        }
+                    }
+                    // Drop optimistically-completed jobs from the active list until server confirms.
+                    activeJobs = fresh.filter(function(j){
+                        var ov = optimisticOverrides[String(j.id)];
+                        if(ov && ov.status==='Completed' && ov.completedQty >= (j.quantity||1))return false;
+                        return true;
+                    });
+                    // Apply optimistic partial completion (completedQty bumps) to the active job cards.
+                    activeJobs.forEach(function(j){
+                        var ov = optimisticOverrides[String(j.id)];
+                        if(ov && typeof ov.completedQty==='number'){
+                            j.completedQty = Math.max(j.completedQty||0, ov.completedQty);
+                            if(ov.completedQty >= (j.quantity||1))j.status='Completed';
+                        }
+                    });
+                    // Save to cache so next app open shows them instantly
+                    localStorage.setItem('cachedActiveJobs', JSON.stringify(activeJobs));
+                    if(statusCb)statusCb(true);
+                }catch(e){
+                    if(attempt < maxRetries){
+                        await sleep(delay); delay=Math.min(delay*1.5,2000); continue;
+                    }
+                    // On failure, KEEP existing activeJobs (from cache if needed) -
+                    // never silently clear them.
+                    if(statusCb)statusCb(false);
+                }
+                renderActiveJobs(activeJobs);
+                return;
+            }
+        }
+
+        function renderActiveJobs(jobs){
+            const s=document.getElementById('activeSection'),d=document.getElementById('activeDivider'),c=document.getElementById('activeContainer'),cnt=document.getElementById('activeCount');
+            if(!jobs.length){s.style.display='none';d.style.display='none';return}
+            s.style.display='block';d.style.display='block';cnt.textContent=jobs.length;
+            c.innerHTML=jobs.map(job=>{
+                const total=job.quantity||1,done=job.completedQty||0,remaining=total-done,pct=Math.round((done/total)*100);
+                const barColor=pct>=75?'var(--success)':pct>=40?'var(--accent)':'#ef4444';
+                const tl=job.photoTimeline||[];
+                let tlHtml='';if(tl.length){tlHtml=tl.map(t=>{const thumb=t.photo?'<img class="active-timeline-photo" src="'+t.photo+'" onclick="event.stopPropagation();viewPhoto(this.src)">':' ';const label=t.stage==='started'?'Started':t.stage==='completed'?'Completed':'Updated';const note=t.note?' - '+esc(t.note).substring(0,30):'';return'<div class="active-timeline-item">'+thumb+'<span>'+label+note+'</span></div>'}).join('')}
+                const daysActive=getDaysBetween(normalizeDate(job.date),getDateStr(0));
+                return'<div class="active-card"><div class="active-card-name">'+esc(job.machine)+'</div><div class="active-card-meta"><span>'+esc(job.workType)+' &bull; '+total+' units</span><span>'+daysActive+'d</span></div><div class="active-progress-bar"><div class="active-progress-fill" style="width:'+pct+'%;background:'+barColor+'"></div></div><div class="active-progress-text">'+done+'/'+total+(remaining>0?' ('+remaining+' left)':'')+' done</div>'+(tlHtml?'<div class="active-timeline">'+tlHtml+'</div>':'')+'<div class="active-btns"><button class="active-btn update" onclick="openUpdateModal(\''+job.id+'\',\''+esc(job.machine)+'\')">&#128221; Update</button><button class="active-btn complete" onclick="openCompleteModal(\''+job.id+'\')">&#10003; Complete</button></div></div>';
+            }).join('');
+        }
+        function getDaysBetween(d1,d2){const p1=d1.split('-').map(Number),p2=d2.split('-').map(Number);return Math.max(0,Math.round((new Date(p2[0],p2[1]-1,p2[2])-new Date(p1[0],p1[1]-1,p1[2]))/86400000))}
+
+        // ===== UPDATE =====
+        function openUpdateModal(id,machine){pendingUpdateId=id;document.getElementById('updateMachineName').textContent=machine;document.getElementById('updateNote').value='';removePhoto('update');document.getElementById('updateModal').classList.add('show');setTimeout(()=>document.getElementById('updateNote').focus(),150)}
+        async function confirmUpdate(){
+            const notes=document.getElementById('updateNote').value.trim();
+            if(!notes){showToast('Enter what you did today','error');return}
+            var id=pendingUpdateId;
+            closeModal('updateModal');
+            setLoading(true,'Saving update...');
+            showToast('Updating job...','info');
+            try{
+                setSyncStatus('syncing');
+                await postWrite({action:'updateJob',id:id,notes:notes,image:updateImage}, {action:'updateJob', id:id});
+                showToast('Job updated successfully!','success');
+                removePhoto('update');
+                // Signature-aware refresh will retry until server shows the child update row.
+                await refreshData(false, true);
+            }catch(e){showToast('Update failed. Try again.','error');setSyncStatus('error')}
+            finally{setLoading(false)}
+        }
+
+        // ===== COMPLETE =====
+        function openCompleteModal(id){pendingCompleteId=id;const job=activeJobs.find(j=>String(j.id)===String(id));if(!job){showToast('Job not found','error');return}pendingCompleteJob=job;const total=job.quantity||1,done=job.completedQty||0,remaining=total-done;document.getElementById('completeMachineName').textContent=job.machine;document.getElementById('completeRemaining').textContent=remaining+' of '+total+' remaining';document.getElementById('completeQty').value=remaining;document.getElementById('completeQty').max=remaining;document.getElementById('completeAllBtn').textContent='Complete All ('+remaining+')';removePhoto('complete');document.getElementById('completeModal').classList.add('show');setTimeout(()=>document.getElementById('completeQty').focus(),150)}
+        async function confirmCompleteAll(){if(!pendingCompleteJob)return;const total=pendingCompleteJob.quantity||1,done=pendingCompleteJob.completedQty||0;await doComplete(total-done)}
+        async function confirmCompleteQty(){const qty=parseInt(document.getElementById('completeQty').value);if(isNaN(qty)||qty<1){showToast('Enter valid quantity','error');return}await doComplete(qty)}
+        async function doComplete(qty){
+            var savedJobId=pendingCompleteId;
+            var savedJob=pendingCompleteJob;
+            closeModal('completeModal');
+            const job=savedJob;
+            setLoading(true,'Completing '+qty+'...');
+            showToast('Completing '+qty+' unit(s)...','info');
+            try{
+                setSyncStatus('syncing');
+                await postWrite({action:'completeJob',id:savedJobId,quantity:qty,image:completeImage}, {action:'completeJob', id:savedJobId, expectedCompleted: ((Number(job&&job.completedQty)||0)+qty)});
+                removePhoto('complete');
+                var jobId=String(savedJobId);
+                // Optimistic local update - survives the refresh because it's
+                // also recorded in optimisticOverrides.
+                var newDone = (Number(job&&job.completedQty)||0)+qty;
+                var newStatus = (newDone >= (job&&job.quantity||1)) ? 'Completed' : 'In Progress';
+                optimisticOverrides[jobId] = {status:newStatus, completedQty:newDone};
+                allEntries.forEach(function(e){if(String(e.id)===jobId){e.status=newStatus;e.completedQty=newDone}});
+                activeJobs=activeJobs.filter(function(j){return String(j.id)!==jobId || newStatus!=='Completed'});
+                renderEntries(allEntries);
+                renderActiveJobs(activeJobs);
+                localStorage.setItem('cachedEntries',JSON.stringify(allEntries));
+                // Show stock prompt IMMEDIATELY if Packing - no 5s delay
+                if(job && String(job.workType||'').toLowerCase()==='packing'){
+                    pendingStockMachine=job.machine;pendingStockQty=qty;
+                    document.getElementById('stockPromptMachine').textContent=job.machine;
+                    document.getElementById('stockPromptDetail').textContent=qty+' unit(s) packed. Add to stock?';
+                    document.getElementById('stockPromptModal').classList.add('show');
+                }
+                showToast(qty+' unit(s) completed!','success');
+                // Celebration confetti animation
+                setTimeout(function(){showCelebration(qty+' Unit(s) Completed!',job?job.machine+' - Well done!':'Well done!')},300);
+                // Motivational toast after celebration ends
+                setTimeout(function(){showToast(getMotivationalToast('complete'),'info')},3400);
+                // Signature-aware refresh: retries until server reflects the new completedQty.
+                // No more 4-second delay - the refresh engine handles propagation waiting.
+                await refreshData(false, true);
+            }catch(err){
+                // Roll back optimistic override on failure
+                delete optimisticOverrides[String(savedJobId)];
+                showToast('Complete failed. Try again.','error');setSyncStatus('error');
+                await refreshData();
+            }finally{setLoading(false)}
+        }
+
+        // ===== TIMELINE =====
+        // Fetches the full timeline (with all photos) on demand when user opens it.
+        // The list response strips photoTimeline to keep payload small.
+        async function openTimeline(id){
+            var entry = allEntries.find(function(e){return String(e.id)===String(id)});
+            if(!entry){showToast('Not found','error');return}
+            document.getElementById('timelineTitle').textContent = entry.machine;
+            var body = document.getElementById('timelineBody');
+            body.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-light)"><div style="width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 8px"></div>Loading timeline...</div>';
+            document.getElementById('timelineModal').classList.add('show');
+
+            // Try local cache first (if we already fetched this timeline)
+            var tl = entry.photoTimeline || [];
+
+            // If list response didn't include photos (new backend v3), fetch them now.
+            if(!tl.length && entry.photoCount > 0){
+                try{
+                    var res = await fetchWithTimeout(SCRIPT_URL + '?mode=timeline&id=' + encodeURIComponent(id), 10000);
+                    var result = await res.json();
+                    if(result.success && result.timeline){
+                        tl = result.timeline;
+                        // Cache it locally so reopening is instant
+                        entry.photoTimeline = tl;
+                    }
+                }catch(e){
+                    body.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-light)">Failed to load timeline. Tap pull-to-refresh.</div>';
+                    return;
+                }
+            }
+
+            if(!tl.length){
+                body.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-light)">No photos yet</div>';
+                return;
+            }
+            // Render with LAZY photos: use data-photo attr + IntersectionObserver
+            // so each photo only decodes when scrolled into view.
+            // This is critical for entries with many stages (5+ photos).
+            body.innerHTML = tl.map(function(t, idx){
+                var photo = t.photo
+                    ? '<div style="position:relative;min-height:200px;background:linear-gradient(110deg,rgba(255,255,255,.4) 30%,rgba(255,255,255,.7) 50%,rgba(255,255,255,.4) 70%);background-size:200% 100%;animation:shimmer 1.4s linear infinite;border-radius:14px"><img class="timeline-entry-photo lazy-tl-photo" data-photo="'+t.photo+'" onclick="viewTimelinePhoto(this)" loading="lazy" decoding="async" style="opacity:0;transition:opacity .3s"></div>'
+                    : '<div style="color:var(--text-light);font-size:12px;padding:12px;background:var(--bg);border-radius:8px;text-align:center">No photo</div>';
+                return '<div class="timeline-entry"><div class="timeline-entry-header"><span class="timeline-entry-date">'+formatDate(t.date)+'</span><span class="timeline-entry-stage '+t.stage+'">'+esc(t.stage)+'</span></div>'+(t.note?'<div class="timeline-entry-note">'+esc(t.note)+'</div>':'')+photo+'</div>';
+            }).join('');
+
+            // Set up IntersectionObserver to lazy-load each timeline photo
+            if(window._timelineImgObserver){window._timelineImgObserver.disconnect();}
+            if('IntersectionObserver' in window){
+                window._timelineImgObserver = new IntersectionObserver(function(entries){
+                    entries.forEach(function(entry){
+                        if(entry.isIntersecting){
+                            var el = entry.target;
+                            var fullPhoto = el.getAttribute('data-photo');
+                            if(fullPhoto && !el.getAttribute('src')){
+                                // Generate a medium-res version for the timeline view (600px wide)
+                                makeMediumThumb(fullPhoto, function(medium){
+                                    el.src = medium;
+                                    el.style.opacity = '1';
+                                    if(el.parentElement){
+                                        el.parentElement.style.background = '';
+                                        el.parentElement.style.animation = '';
+                                        el.parentElement.style.minHeight = '';
+                                    }
+                                });
+                            }
+                            window._timelineImgObserver.unobserve(el);
+                        }
+                    });
+                }, {rootMargin: '300px 0px', threshold: 0.01});
+                var lazyTlPhotos = body.querySelectorAll('.lazy-tl-photo');
+                lazyTlPhotos.forEach(function(img){window._timelineImgObserver.observe(img)});
+            }else{
+                // Fallback: load all immediately
+                body.querySelectorAll('.lazy-tl-photo').forEach(function(img){
+                    var p = img.getAttribute('data-photo');
+                    if(p){
+                        makeMediumThumb(p, function(medium){
+                            img.src = medium;
+                            img.style.opacity = '1';
+                            if(img.parentElement){
+                                img.parentElement.style.background = '';
+                                img.parentElement.style.animation = '';
+                            }
+                        });
+                    }
+                });
+            }
+        }
+
+        // View a timeline photo at FULL resolution in the modal
+        function viewTimelinePhoto(imgEl){
+            var fullPhoto = imgEl.getAttribute('data-photo');
+            if(fullPhoto){
+                var modal = document.getElementById('photoModal');
+                var modalImg = document.getElementById('modalImage');
+                // Use current src as placeholder while full-res loads
+                modalImg.src = imgEl.src;
+                modalImg.style.filter = 'blur(8px)';
+                modal.classList.add('show');
+                var fullImg = new Image();
+                fullImg.onload = function(){
+                    modalImg.src = fullPhoto;
+                    modalImg.style.filter = '';
+                };
+                fullImg.src = fullPhoto;
+            }
+        }
+
+        // Medium-resolution thumbnail (600px) for timeline view - better quality than card thumbnail
+        var mediumThumbCache = {};
+        function makeMediumThumb(fullBase64, cb){
+            if(mediumThumbCache[fullBase64]){cb(mediumThumbCache[fullBase64]);return}
+            var img = new Image();
+            img.onload = function(){
+                try{
+                    var c = document.createElement('canvas');
+                    var w = img.width, h = img.height;
+                    var maxW = 600;
+                    if(w > maxW){h = Math.round(h * maxW / w); w = maxW;}
+                    c.width = w; c.height = h;
+                    var ctx = c.getContext('2d');
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
+                    ctx.drawImage(img, 0, 0, w, h);
+                    var medium = c.toDataURL('image/jpeg', 0.85);
+                    mediumThumbCache[fullBase64] = medium;
+                    cb(medium);
+                }catch(e){
+                    mediumThumbCache[fullBase64] = fullBase64;
+                    cb(fullBase64);
+                }
+            };
+            img.onerror = function(){
+                mediumThumbCache[fullBase64] = fullBase64;
+                cb(fullBase64);
+            };
+            img.src = fullBase64;
+        }
+
+        // ===== STOCK =====
+        async function loadStock(statusCb){
+            if(!SCRIPT_URL){renderStock({});if(statusCb)statusCb(false);return}
+            var maxRetries = 2;
+            var delay = 600;
+            for(var attempt=0; attempt<=maxRetries; attempt++){
+                try{
+                    var res=await fetchWithTimeout(SCRIPT_URL+'?mode=stock',10000);
+                    var contentType = res.headers.get('content-type') || '';
+                    if(contentType.indexOf('application/json') < 0)throw new Error('Non-JSON response');
+                    var result=await res.json();
+                    stockData=result.stock||{};
+                    localStorage.setItem('cachedStock',JSON.stringify(stockData));
+                    localStorage.setItem('cachedStockAt', String(Date.now()));
+                    if(statusCb)statusCb(true);
+                }catch(e){
+                    if(attempt < maxRetries){
+                        await sleep(delay);
+                        delay = Math.min(delay * 1.5, 2000);
+                        continue;
+                    }
+                    stockData=JSON.parse(localStorage.getItem('cachedStock')||'{}');
+                    cachedDataAge = parseInt(localStorage.getItem('cachedStockAt') || '0', 10);
+                    if(statusCb)statusCb(false);
+                }
+                renderStock(stockData);
+                return;
+            }
+        }
+        function renderStock(data){const c=document.getElementById('stockContainer');const machines=Object.keys(data);if(!machines.length){c.innerHTML='<div class="stock-empty">No stock data yet</div>';return}c.innerHTML=machines.map(name=>{const s=data[name];const cl=s.currentStock>5?'green':s.currentStock>0?'amber':'red';const k=esc(name).replace(/\s+/g,'_');return'<div class="stock-card"><div class="stock-card-name">'+esc(name)+'</div><div class="stock-grid"><div class="stock-item"><div class="stock-num '+cl+'">'+s.currentStock+'</div><div class="stock-label">In Stock</div></div><div class="stock-item"><div class="stock-num amber">'+s.soldToday+'</div><div class="stock-label">Sold Today</div></div><div class="stock-item"><div class="stock-num red">'+s.soldTotal+'</div><div class="stock-label">Total Sold</div></div></div><div class="stock-btns"><button class="stock-btn add" onclick="stockAction(\''+esc(name)+'\')">&#10003; +1</button><button class="stock-btn sell" onclick="openSoldModal(\''+esc(name)+'\')">&#128722; Sold</button></div><div class="stock-adjust-row"><input type="number" id="adj-'+k+'" placeholder="Set stock" min="0"><button onclick="adjustStock(\''+k+'\')">Set</button></div></div>'}).join('')}
+
+        // ===== SOLD =====
+        function openSoldModal(machine){pendingSellMachine=machine;document.getElementById('soldMachineName').textContent=machine;document.getElementById('soldQty').value=1;document.getElementById('soldModal').classList.add('show');setTimeout(()=>document.getElementById('soldQty').focus(),150)}
+        async function confirmSell(){
+            var sellMachine=pendingSellMachine;
+            const qty=parseInt(document.getElementById('soldQty').value);
+            if(isNaN(qty)||qty<1){showToast('Enter valid quantity','error');return}
+            closeModal('soldModal');
+            setLoading(true,'Recording sale...');
+            showToast('Recording sale...','info');
+            try{
+                setSyncStatus('syncing');
+                await postWrite({action:'sellStock',machine:sellMachine,quantity:qty}, null);
+                // Update local stock immediately (optimistic)
+                if(stockData[sellMachine]){
+                    stockData[sellMachine].currentStock=Math.max(0,(Number(stockData[sellMachine].currentStock)||0)-qty);
+                    stockData[sellMachine].soldToday=(Number(stockData[sellMachine].soldToday)||0)+qty;
+                    stockData[sellMachine].soldTotal=(Number(stockData[sellMachine].soldTotal)||0)+qty;
+                    renderStock(stockData);
+                    localStorage.setItem('cachedStock',JSON.stringify(stockData));
+                }
+                showToast(qty+' sold from '+sellMachine+'!','success');
+                await refreshData();
+            }catch(e){showToast('Sale failed. Try again.','error');setSyncStatus('error')}
+            finally{setLoading(false)}
+        }
+
+        async function stockAction(machine){
+            // Optimistic +1
+            if(stockData[machine]){
+                stockData[machine].currentStock=(Number(stockData[machine].currentStock)||0)+1;
+                renderStock(stockData);
+                localStorage.setItem('cachedStock',JSON.stringify(stockData));
+            }
+            setLoading(true,'Adding to stock...');
+            showToast('Adding +1 stock...','info');
+            try{
+                setSyncStatus('syncing');
+                await postWrite({action:'addStock',machine:machine,quantity:1}, null);
+                showToast('Stock +1 for '+machine+'!','success');
+                await refreshData();
+            }catch(e){showToast('Failed to add stock. Try again.','error');setSyncStatus('error')}
+            finally{setLoading(false)}
+        }
+        async function adjustStock(key){
+            const input=document.getElementById('adj-'+key);
+            const val=parseInt(input.value);
+            if(isNaN(val)||val<0){showToast('Enter valid number','error');return}
+            const machine=key.replace(/_/g,' ');
+            // Optimistic
+            if(stockData[machine]){
+                stockData[machine].currentStock=val;
+                renderStock(stockData);
+                localStorage.setItem('cachedStock',JSON.stringify(stockData));
+            }
+            input.value='';
+            setLoading(true,'Adjusting...');
+            showToast('Setting stock to '+val+'...','info');
+            try{
+                setSyncStatus('syncing');
+                await postWrite({action:'adjustStock',machine:machine,newStock:val}, null);
+                showToast('Stock set to '+val+' for '+machine+'!','success');
+                await refreshData();
+            }catch(e){showToast('Failed to adjust stock. Try again.','error');setSyncStatus('error')}
+            finally{setLoading(false)}
+        }
+
+        // ===== HELPERS =====
+        function setLoading(show,text){document.getElementById('loading').classList.toggle('show',show);if(text)document.getElementById('loadingText').textContent=text}
+        let toastTimer=null;
+        function showToast(msg,type){
+            var t=document.getElementById('toast');
+            // Cancel any pending auto-hide so the new toast gets a full 2.2s on screen
+            if(toastTimer){clearTimeout(toastTimer);toastTimer=null}
+            // Swap type classes (remove old type, add new) without touching .show,
+            // so a visible toast stays visible and just updates content/type smoothly.
+            t.classList.remove('success','error','info');
+            if(type){t.classList.add(type)}
+            var wasShowing=t.classList.contains('show');
+            // Update text content in place
+            t.textContent=msg;
+            if(!wasShowing){
+                // Toast was hidden — trigger the slide-up + fade-in animation.
+                // Force a reflow first so the transition reliably starts from the hidden state.
+                void t.offsetWidth;
+                t.classList.add('show');
+            }
+            // Auto-hide after 2.2s — slides back down AND fades out smoothly
+            toastTimer=setTimeout(function(){
+                t.classList.remove('show');
+                toastTimer=null;
+            },2200);
+        }
+        function esc(text){if(!text)return'';const d=document.createElement('div');d.textContent=text;return d.innerHTML}
+        function formatDate(dateStr){if(!dateStr)return'';try{const parts=String(dateStr).split('-');if(parts.length===3){const d=new Date(Number(parts[0]),Number(parts[1])-1,Number(parts[2]));if(!isNaN(d.getTime()))return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'})}const d=new Date(dateStr);if(!isNaN(d.getTime()))return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});return dateStr}catch(e){return dateStr}}
+        function badgeClass(text){if(!text)return'default';const t=text.toLowerCase();if(t.includes('assembly'))return'assembly';if(t.includes('test'))return'testing';if(t.includes('repair')||t.includes('part'))return'repair';if(t.includes('install'))return'installation';if(t.includes('packing'))return'packing';if(t.includes('quality'))return'quality';if(t.includes('completed'))return'completed';if(t.includes('progress'))return'progress';if(t.includes('hold'))return'hold';return'default'}
+
+        // ===== KEYBOARD =====
+        document.addEventListener('keydown',function(e){
+            if(e.key==='Enter'&&document.getElementById('soldModal').classList.contains('show')){e.preventDefault();confirmSell()}
+            if(e.key==='Enter'&&document.getElementById('completeModal').classList.contains('show')){e.preventDefault();confirmCompleteQty()}
+        });
+
+        // ===== AUTO SYNC (60s) - INCREMENTAL TEXT ONLY =====
+        // Every 60s, fetch only NEW entries since lastServerTime.
+        // Photos are NEVER auto-synced - they're fetched on demand via
+        // ?mode=photo&id=X and cached in IndexedDB.
+        // This drops hourly data usage from 130MB to ~50KB.
+        setInterval(async function(){
+            // Skip if user is mid-write or mid-refresh
+            if(pendingWrites>0 || isRefreshing)return;
+            // Skip if a modal/form is open - don't interrupt the user
+            if(document.querySelector('.sold-modal.show,.update-modal.show,.complete-modal.show,.stockprompt-modal.show,.confirm-overlay.show,.form-overlay.show,.timeline-modal.show'))return;
+            // Use incremental sync - text only, no photos
+            await refreshData(false, null, false);
+        },60000);
+
+        // ===== PULL TO REFRESH =====
+        (function(){
+            let startY=0,pulling=false,threshold=100;
+            const ind=document.getElementById('pullIndicator'),txt=document.getElementById('pullText');
+            document.addEventListener('touchstart',function(e){if(window.scrollY<=0&&!document.getElementById('formOverlay').classList.contains('show')){startY=e.touches[0].clientY;pulling=true}},{passive:true});
+            document.addEventListener('touchmove',function(e){if(!pulling)return;const d=e.touches[0].clientY-startY;txt.textContent=d>threshold?'Release to refresh':d>20?'Pull down...':''},{passive:true});
+            document.addEventListener('touchend',function(e){if(!pulling)return;pulling=false;if(e.changedTouches[0].clientY-startY>threshold){ind.classList.add('show');txt.textContent='Refreshing...';refreshData(false,null,true).then(()=>{setTimeout(()=>{ind.classList.remove('show');showToast('Refreshed!','success')},500)})}},{passive:true});
+        })();
+
+        // ===== VISIBILITY: refresh when tab regains focus (but not if a write is pending) =====
+        document.addEventListener('visibilitychange',function(){
+            if(document.visibilityState==='visible' && !isRefreshing && pendingWrites===0){
+                // Only refresh if it's been more than 5 minutes since last read.
+                // (Was 30s - too aggressive on data usage)
+                if(Date.now() - lastReadAt > 300000){
+                    refreshData(false, null, false);
+                }
+            }
+        });
+
+        // ===== BACK BUTTON: press twice to exit =====
+        // On mobile (especially Android), the hardware/gesture back button would
+        // immediately close the PWA. We intercept it so:
+        //  1. If a modal/form is open, back closes that modal (not the app)
+        //  2. Otherwise, show "Press back again to exit" toast
+        //  3. Only on a second back-press within 2.5s do we actually exit
+        (function setupBackButtonGuard(){
+            // Push a dummy history state on app load so we have something to
+            // intercept when the user presses back. Without this, the first
+            // back press would immediately navigate away.
+            try {
+                history.pushState({ appGuard: true }, '');
+            } catch(e){}
+
+            var exitRequested = false;
+            var exitTimer = null;
+
+            // IDs of overlays/modals that the back button should close first
+            // (instead of exiting the app).
+            var overlayIds = [
+                'formOverlay','soldModal','updateModal','completeModal',
+                'stockPromptModal','timelineModal','photoModal','confirmOverlay'
+            ];
+
+            function anyOverlayOpen(){
+                for(var i=0; i<overlayIds.length; i++){
+                    var el = document.getElementById(overlayIds[i]);
+                    if(el && el.classList.contains('show')) return overlayIds[i];
+                }
+                return null;
+            }
+
+            window.addEventListener('popstate', function(ev){
+                // If a modal/form is open, close it instead of exiting.
+                var openId = anyOverlayOpen();
+                if(openId){
+                    closeModal(openId);
+                    // Re-push our guard state so back still works next time
+                    try { history.pushState({ appGuard: true }, ''); } catch(e){}
+                    return;
+                }
+                // No modal open — this is a real "exit" intent
+                if(!exitRequested){
+                    // First back press — warn the user
+                    exitRequested = true;
+                    showToast('Press back again to exit', 'info');
+                    // Reset the flag after 2.5s so they have to double-tap quickly
+                    if(exitTimer) clearTimeout(exitTimer);
+                    exitTimer = setTimeout(function(){
+                        exitRequested = false;
+                        exitTimer = null;
+                    }, 2500);
+                    // Re-push our guard state so we can catch the second press
+                    try { history.pushState({ appGuard: true }, ''); } catch(e){}
+                }else{
+                    // Second back press within 2.5s — actually exit
+                    if(exitTimer){ clearTimeout(exitTimer); exitTimer = null; }
+                    exitRequested = false;
+                    // Don't re-push. Let the browser go back (which on Android
+                    // closes the PWA / minimizes it).
+                    // history.back() would loop us right back into our own
+                    // intercept, so we use history.go(-1) which navigates
+                    // to the actual previous page (or exits if there isn't one).
+                    try { history.go(-1); } catch(e){
+                        try { window.close(); } catch(e2){}
+                    }
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

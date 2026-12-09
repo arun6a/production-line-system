@@ -420,13 +420,21 @@ function getWorkLogs(since, limit, offset, nophoto) {
     const createdAtMs = createdAtStr ? new Date(createdAtStr).getTime() : 0;
     if (sinceMs && createdAtMs && createdAtMs <= sinceMs) continue;
     if (skipped < (offset || 0)) { skipped++; continue; }
-    const timeline = normalizePhotoTimeline(row[7]);
-    const photoCount = timeline.length;
-    const hasPhoto = photoCount > 0 && !!timeline[timeline.length - 1].photo;
+    let timeline = null, photoCount = 0, hasPhoto = false;
+    const rawTl = String(row[7] || '');
+    if (nophoto) {
+      // Fast path: no JSON parsing of multi-MB photo strings
+      photoCount = rawTl.startsWith('[') ? (rawTl.match(/"stage"/g) || []).length : (rawTl ? 1 : 0);
+      hasPhoto = rawTl.indexOf('"photo"') >= 0 || rawTl.indexOf('data:image') >= 0;
+    } else {
+      timeline = normalizePhotoTimeline(rawTl);
+      photoCount = timeline.length;
+      hasPhoto = photoCount > 0 && !!timeline[timeline.length - 1].photo;
+    }
     entries.push({
       id: row[0], date: row[1], machine: row[2], workType: row[3], quantity: row[4],
       status: row[5], notes: row[6], hasPhoto: hasPhoto, photoCount: photoCount,
-      photoBase64: (nophoto) ? '' : (hasPhoto ? timeline[timeline.length - 1].photo : ''),
+      photoBase64: (nophoto || !timeline) ? '' : (hasPhoto ? timeline[timeline.length - 1].photo : ''),
       completedQty: Number(row[8]) || 0, parentId: row[9] || "", createdAt: createdAtStr
     });
     included++;

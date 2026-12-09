@@ -1567,12 +1567,12 @@
                 try{
                     // Build URL with optional ?since= param for incremental sync
                     var fetchUrl = SCRIPT_URL;
+                    // ALWAYS strip photos from list response (7.4MB -> ~50KB)
+                    // Photos are fetched on demand via ?mode=photo&id=X and cached in IndexedDB
+                    var sep = fetchUrl.indexOf('?') >= 0 ? '&' : '?';
+                    fetchUrl += sep + 'nophoto=1';
                     if(useIncremental){
-                        fetchUrl += '?since=' + encodeURIComponent(lastServerTime);
-                        // nophoto=1 strips photoBase64 from response - photos are
-                        // cached in IndexedDB and fetched on demand via ?mode=photo.
-                        // This drops incremental sync from 2.2MB to ~15KB.
-                        fetchUrl += '&nophoto=1';
+                        fetchUrl += '&since=' + encodeURIComponent(lastServerTime);
                     }
                     var res=await fetchWithTimeout(fetchUrl,15000);
                     var contentType = res.headers.get('content-type') || '';

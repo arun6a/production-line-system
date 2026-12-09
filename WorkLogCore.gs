@@ -368,7 +368,7 @@ function doGet(e) {
     else if (mode === "activeJobs") return getActiveJobs();
     else if (mode === "photo") return getSinglePhoto(e.parameter.id, e.parameter.stage);
     else if (mode === "timeline") return getTimeline(e.parameter.id);
-    else return getWorkLogs(since, limit, offset);
+    else return getWorkLogs(since, limit, offset, e.parameter.nophoto);
   } catch (error) {
     return jsonOut({ entries: [], error: error.toString(), serverTime: new Date().toISOString() });
   }
@@ -406,7 +406,7 @@ function getTimeline(id) {
   return jsonOut({ success: false, message: 'Entry not found: ' + id });
 }
 
-function getWorkLogs(since, limit, offset) {
+function getWorkLogs(since, limit, offset, nophoto) {
   const sheet = initLogSheet();
   const data = sheet.getDataRange().getValues();
   if (data.length <= 1) return jsonOut({ entries: [], serverTime: new Date().toISOString() });
@@ -426,7 +426,7 @@ function getWorkLogs(since, limit, offset) {
     entries.push({
       id: row[0], date: row[1], machine: row[2], workType: row[3], quantity: row[4],
       status: row[5], notes: row[6], hasPhoto: hasPhoto, photoCount: photoCount,
-      photoBase64: hasPhoto ? timeline[timeline.length - 1].photo : '',
+      photoBase64: (nophoto) ? '' : (hasPhoto ? timeline[timeline.length - 1].photo : ''),
       completedQty: Number(row[8]) || 0, parentId: row[9] || "", createdAt: createdAtStr
     });
     included++;

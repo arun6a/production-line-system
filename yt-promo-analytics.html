@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Performance Analytics Hub</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root { --primary: #007AFF; --bg: #F5F7F9; --card: #FFFFFF; --text: #1C1C1E; --border: #E5E7EB; --red: #FF3B30; --green: #34C759; --yt-red: #FF0000; }
+body.dark-theme { --bg: #000000; --card: #1C1C1E; --text: #F2F2F7; --border: #38383A; }
+
+body { font-family: -apple-system, system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; transition: 0.3s; }
+.dashboard-wrapper { max-width: 1200px; margin: auto; display: flex; flex-direction: column; gap: 20px; }
+
+.exec-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 15px; }
+.channel-bridge { text-decoration: none; color: inherit; display: block; border: 1px solid var(--border); transition: transform 0.2s; }
+.channel-bridge:hover { transform: translateY(-2px); border-color: var(--yt-red); }
+.bridge-info { display: flex; align-items: center; gap: 20px; padding: 5px 10px; }
+.yt-icon { width: 40px; height: 40px; fill: var(--yt-red); }
+.bridge-text h3 { margin: 0; font-size: 1.1rem; }
+.visit-link { margin-left: auto; color: var(--primary); font-weight: 600; font-size: 0.9rem; }
+
+.card { background: var(--card); border-radius: 18px; padding: 18px; border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,0.03); }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px; }
+.kpi-card { background: var(--card); padding: 20px; border-radius: 16px; border: 1px solid var(--border); }
+.blue-accent { border-top: 4px solid var(--primary); }
+.green-accent { border-top: 4px solid var(--green); }
+.red-accent { border-top: 4px solid var(--red); }
+
+.visuals-grid, .content-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
+@media (max-width: 900px) { .visuals-grid, .content-grid { grid-template-columns: 1fr; } }
+
+.video-frame { position: relative; padding-bottom: 56.25%; border-radius: 12px; overflow: hidden; background: #000; margin-top: 15px; }
+.video-frame iframe { position: absolute; top:0; left:0; width:100%; height:100%; }
+.canvas-box { height: 280px; }
+
+.exec-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+.exec-table td, .exec-table th { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); }
+.audit-row:hover { background: rgba(0, 122, 255, 0.05); cursor: pointer; }
+
+.streamlit-card { border-left: 5px solid #FF4B4B; text-decoration: none; color: inherit; margin-top: 10px; }
+.streamlit-content { display: flex; align-items: center; gap: 20px; }
+.streamlit-icon { font-size: 32px; background: #FFF1F1; padding: 10px; border-radius: 12px; }
+
+.footer-links { display: flex; justify-content: center; padding: 20px 0; }
+.sheet-link { display: flex; align-items: center; gap: 8px; text-decoration: none; color: #8E8E93; font-size: 13px; font-weight: 500; }
+.sheet-icon { width: 18px; height: 18px; fill: currentColor; }
+
+.pulse-dot { height: 8px; width: 8px; background-color: var(--green); border-radius: 50%; display: inline-block; margin-right: 5px; }
+.accent-text { color: var(--primary); font-weight: 700; letter-spacing: 0.5px; }
+.action-btn { background: var(--card); border: 1px solid var(--border); padding: 8px 15px; border-radius: 8px; cursor: pointer; color: var(--text); }
+
+/* --- FLOATING BUTTON & MODAL STYLES --- */
+.fab-btn {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: white;
+    border: none;
+    font-size: 32px;
+    font-weight: 300;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 122, 255, 0.4);
+    z-index: 1000;
+    transition: transform 0.2s, background 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.fab-btn:hover { transform: scale(1.1); background: #0056b3; }
+
+.modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 1001;
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(5px);
+}
+.modal-box {
+    background: var(--card);
+    padding: 25px;
+    border-radius: 20px;
+    width: 90%;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    position: relative;
+}
+@keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.input-field {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text);
+    box-sizing: border-box;
+    font-size: 1rem;
+}
+.input-field:focus { outline: 2px solid var(--primary); border-color: transparent; }
+
+.submit-btn {
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+.submit-btn:hover { opacity: 0.9; }
+.submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.close-modal {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    background: none;
+    border: none;
+    font-size: 24px;
+    color: var(--text);
+    cursor: pointer;
+}
+</style>
+</head>
+<body class="light-theme">
+    <div class="dashboard-wrapper">
+        <header class="exec-header">
+            <div class="brand-group">
+                <p class="status-indicator"><span class="pulse-dot"></span> System Live: Analytics Active</p>
+            </div>
+            <div class="header-actions">
+                <button id="theme-toggle-btn" class="action-btn">🌓 Toggle Theme</button>
+            </div>
+        </header>
+
+        <!-- Channel Bridge -->
+        <a href="https://youtube.com/@kuttymachine?si=YNbqvu-aaG4Oqayt" target="_blank" class="card channel-bridge">
+            <div class="bridge-info">
+                <svg class="yt-icon" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                <div class="bridge-text">
+                    <small class="accent-text">OFFICIAL CHANNEL</small>
+                    <h3>Kutty Machine Official</h3>
+                </div>
+                <span class="visit-link">Visit Channel ↗</span>
+            </div>
+        </a>
+
+        <!-- KPI Grid -->
+        <div class="kpi-grid">
+            <div class="kpi-card blue-accent"><label>Network Reach</label><h2 id="total-views">0</h2><small>Lifetime Views</small></div>
+            <div class="kpi-card green-accent"><label>24H Velocity</label><h2 id="today-total">0</h2><small>Net Daily Gain</small></div>
+            <div class="kpi-card red-accent"><label>Growth Leader</label><h2 id="top-gainer-name">...</h2><small id="top-gainer-val">Trending</small></div>
+            <div class="kpi-card"><label>Top Performer</label><h2 id="overall-top-name">...</h2><small>Highest Engagement</small></div>
+        </div>
+
+        <!-- Visuals -->
+        <div class="visuals-grid">
+            <div class="chart-container card">
+                <h3>📈 Daily Growth Performance</h3>
+                <div class="canvas-box"><canvas id="gainChart"></canvas></div>
+            </div>
+            <div class="chart-container card">
+                <h3>📊 Best Promotions (top 10)</h3>
+                <div class="canvas-box"><canvas id="rankingPieChart"></canvas></div>
+            </div>
+        </div>
+
+        <!-- Content Grid -->
+        <div class="content-grid">
+            <div class="player-container card">
+                <h3>📺 Preview Player: <span id="preview-title" class="highlight">Select Video</span></h3>
+                <div class="video-frame">
+                    <iframe id="main-preview" src="about:blank" frameborder="0" allow="autoplay; encrypted-media; playsinline" allowfullscreen></iframe>
+                </div>
+            </div>
+            <div class="chart-container card">
+                <h3>🌍 Audience Distribution</h3>
+                <div class="canvas-box"><canvas id="audiencePolarChart"></canvas></div>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-section card">
+            <div class="table-header"><h3>Performance Audit</h3><input type="text" id="tableSearch" placeholder="Search Node..." class="action-btn" style="width: auto;"></div>
+            <div class="scroll-wrapper">
+                <table class="exec-table">
+                    <thead><tr><th>Channel Node</th><th>Lifetime Views</th><th>24H Delta</th><th>Status</th></tr></thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Streamlit Link -->
+        <a href="https://kutty-machine-yt-tracking.streamlit.app/" target="_blank" class="card streamlit-card">
+            <div class="streamlit-content">
+                <div class="streamlit-icon">⚡</div>
+                <div>
+                    <h3>Advanced Streamlit Analytics</h3>
+                    <p>Deep-dive into historical trends and algorithmic predictions.</p>
+                </div>
+                <div class="visit-link">Open Dashboard ↗</div>
+            </div>
+        </a>
+
+        <!-- Footer -->
+        <div class="footer-links">
+            <a href="https://docs.google.com/spreadsheets/d/1rUV_hwRCU74-aUn5OjrH15lHoWU-LmtT3nLtlNELDVk/edit" target="_blank" class="sheet-link">
+                <svg viewBox="0 0 24 24" class="sheet-icon"><path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M13,9V3.5L18.5,9H13Z" /></svg>
+                <span>View Source Sheet</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- FLOATING ADD BUTTON -->
+    <button class="fab-btn" onclick="openModal()">+</button>
+
+    <!-- ADD NEW VIDEO MODAL -->
+    <div id="addModal" class="modal-overlay" onclick="closeModal(event)">
+        <div class="modal-box" onclick="event.stopPropagation()">
+            <button class="close-modal" onclick="closeModal()">×</button>
+            <h2 style="margin:0">Add New Video</h2>
+            <p style="font-size:0.9rem; opacity:0.7; margin:5px 0 0 0">Track a new promotion in the sheet.</p>
+            
+            <input type="text" id="inputName" class="input-field" placeholder="Video Name (e.g. Promo #1)">
+            <input type="text" id="inputLink" class="input-field" placeholder="YouTube Link">
+            
+            <button class="submit-btn" onclick="submitNewVideo()">Add to Tracker</button>
+        </div>
+    </div>
+
+<script>
+(function() {
+    'use strict';
+    
+    function initApp() {
+        try {
+const S_ID = '1rUV_hwRCU74-aUn5OjrH15lHoWU-LmtT3nLtlNELDVk';
+const DATA_URL = `https://docs.google.com/spreadsheets/d/${S_ID}/gviz/tq?tqx=out:csv`;
+
+// YOUR DEPLOYED SCRIPT URL IS INSERTED BELOW:
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxZF_TPktojEtFbuqiYGwLjfoiG5CavL7pdLNUXJall7EaaxS8XFvHTPt8VFNO8JJ1XWg/exec'; 
+
+const proColors = ['#FF3B30', '#007AFF', '#34C759', '#FF9500', '#AF52DE', '#5856D6', '#FF2D55', '#5AC8FA', '#FFCC00', '#8E8E93'];
+
+let dataSet = [];
+let charts = {};
+
+function playVideo(item) {
+    if (!item || !item.link) return;
+    const regex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+    const match = item.link.match(regex);
+    const videoId = match ? match[1] : null;
+
+    if (videoId) {
+        const playerUrl = `https://arun6a.github.io/kutty-pulse/player.html?v=${videoId}&autoplay=1`;
+        document.getElementById('main-preview').src = playerUrl;
+        document.getElementById('preview-title').innerText = item.name;
+        document.querySelector('.player-container').scrollIntoView({ behavior: 'smooth' });
+    }
+}
+
+window.playVideoByIdx = (idx) => { playVideo(dataSet[idx]); };
+
+async function init() {
+    const res = await fetch(DATA_URL);
+    const csv = await res.text();
+    const rows = csv.split('\n').slice(1);
+    
+    dataSet = rows.map(r => {
+        const c = r.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(s => s.replace(/"/g, '').trim());
+        return { 
+            name: c[0], 
+            link: c[1], 
+            views: parseInt(c[2]) || 0, 
+            yesterday: parseInt(c[3]) || 0, 
+            gain: (parseInt(c[2]) || 0) - (parseInt(c[3]) || 0) 
+        };
+    }).filter(x => x.name && x.link !== "VIDEO DELETED" && x.link !== "LINK");
+    
+    updateUI();
+    setupSearch();
+    
+    document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+        document.body.classList.toggle('dark-theme');
+        document.body.classList.toggle('light-theme');
+    });
+}
+
+function updateUI() {
+    document.getElementById('total-views').innerText = dataSet.reduce((s,i)=>s+i.views,0).toLocaleString();
+    document.getElementById('today-total').innerText = dataSet.reduce((s,i)=>s+i.gain,0).toLocaleString();
+    
+    const topG = [...dataSet].sort((a,b)=>b.gain-a.gain)[0];
+    if(topG) {
+        document.getElementById('top-gainer-name').innerText = topG.name;
+        document.getElementById('top-gainer-val').innerText = `+${topG.gain.toLocaleString()} Views`;
+    }
+
+    const topP = [...dataSet].sort((a,b)=>b.views-a.views)[0];
+    if(topP) {
+        document.getElementById('overall-top-name').innerText = topP.name;
+    }
+    
+    renderCharts();
+    populateTable(dataSet);
+}
+
+function populateTable(data) {
+    document.getElementById('tableBody').innerHTML = data.map((item) => {
+        const originalIndex = dataSet.findIndex(d => d.name === item.name);
+        return `
+            <tr onclick="window.playVideoByIdx(${originalIndex})" class="audit-row">
+                <td><strong>${item.name}</strong></td>
+                <td>${item.views.toLocaleString()}</td>
+                <td style="color:#FF3B30">+${item.gain.toLocaleString()}</td>
+                <td><span class="pulse-dot"></span> Active</td>
+            </tr>`;
+    }).join('');
+}
+
+function renderCharts() {
+    Object.values(charts).forEach(c => c.destroy());
+    const clickHandler = (e, active, chart) => {
+        if (active.length > 0) {
+            const label = chart.data.labels[active[0].index];
+            const item = dataSet.find(d => d.name === label);
+            if (item) playVideo(item);
+        }
+    };
+
+    charts.gain = new Chart(document.getElementById('gainChart'), {
+        type: 'bar',
+        data: { labels: [...dataSet].sort((a,b)=>b.gain-a.gain).slice(0,8).map(d=>d.name), datasets: [{ data: [...dataSet].sort((a,b)=>b.gain-a.gain).slice(0,8).map(d=>d.gain), backgroundColor: '#FF3B30', borderRadius: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false, onClick: clickHandler, plugins: { legend: { display: false } } }
+    });
+
+    charts.rank = new Chart(document.getElementById('rankingPieChart'), {
+        type: 'doughnut',
+        data: { labels: [...dataSet].sort((a,b)=>b.views-a.views).slice(0,10).map(d=>d.name), datasets: [{ data: [...dataSet].sort((a,b)=>b.views-a.views).slice(0,10).map(d=>d.views), backgroundColor: proColors }] },
+        options: { responsive: true, maintainAspectRatio: false, onClick: clickHandler, cutout: '60%' }
+    });
+
+    const polarCtx = document.getElementById('audiencePolarChart');
+    if (polarCtx) {
+        charts.audience = new Chart(polarCtx, {
+            type: 'polarArea',
+            data: { 
+                labels: ['Tamil Nadu', 'Kerala', 'Karnataka', 'Hotspot', 'Regional', 'Global'], 
+                datasets: [{ data: [85, 45, 30, 95, 70, 20], backgroundColor: proColors.map(c => c + '88') }] 
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+    }
+}
+
+function setupSearch() {
+    const searchInput = document.getElementById('tableSearch');
+    if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            const filtered = dataSet.filter(d => d.name.toLowerCase().includes(term));
+            populateTable(filtered);
+        });
+    }
+}
+
+// --- MODAL LOGIC ---
+window.openModal = () => {
+    document.getElementById('addModal').style.display = 'flex';
+};
+
+window.closeModal = (e) => {
+    if(!e || e.target === document.getElementById('addModal')) {
+        document.getElementById('addModal').style.display = 'none';
+    }
+};
+
+window.submitNewVideo = async () => {
+    const name = document.getElementById('inputName').value;
+    const link = document.getElementById('inputLink').value;
+    const btn = document.querySelector('.submit-btn');
+
+    if(!name || !link) return alert("Please fill in both fields");
+
+    btn.disabled = true;
+    btn.innerText = "Adding...";
+
+    // Get current date for Column E
+    const date = new Date().toLocaleDateString(); 
+
+    try {
+        await fetch(SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: name, link: link, date: date })
+        });
+        
+        alert("Success! Video added. Refreshing...");
+        window.closeModal();
+        location.reload(); 
+    } catch (err) {
+        alert("Error adding video.");
+        console.error(err);
+    } finally {
+        btn.disabled = false;
+        btn.innerText = "Add to Tracker";
+    }
+};
+
+init();
+        } catch (e) {
+            console.error('[WebToApp] JS execution error:', e);
+        }
+    }
+    
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+        initApp();
+    }
+})();
+</script>
+</body>
+</html>

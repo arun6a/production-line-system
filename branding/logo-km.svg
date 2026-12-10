@@ -1,0 +1,51 @@
+<svg width="1024" height="1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Orange gradient matching launcher accent -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="55%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#c2410c"/>
+    </linearGradient>
+    <!-- Subtle highlight on top -->
+    <linearGradient id="topShine" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.22)"/>
+      <stop offset="40%" stop-color="rgba(255,255,255,0)"/>
+    </linearGradient>
+    <!-- Drop shadow for KM -->
+    <filter id="kmShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#7c2d12" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- Background rounded square -->
+  <rect width="1024" height="1024" rx="224" ry="224" fill="url(#bgGrad)"/>
+
+  <!-- Top highlight overlay -->
+  <rect width="1024" height="1024" rx="224" ry="224" fill="url(#topShine)"/>
+
+  <!-- Inner thin border for crispness -->
+  <rect x="48" y="48" width="928" height="928" rx="184" ry="184"
+        fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="3"/>
+
+  <!-- KM monogram — big, bold, white -->
+  <g filter="url(#kmShadow)">
+    <text x="512" y="556"
+          font-family="'Helvetica Neue', Helvetica, Arial, sans-serif"
+          font-size="540"
+          font-weight="900"
+          fill="#ffffff"
+          text-anchor="middle"
+          dominant-baseline="alphabetic"
+          letter-spacing="-22">KM</text>
+  </g>
+
+  <!-- Production-line chevron accent (right-pointing arrows) -->
+  <g transform="translate(356, 720)" fill="rgba(255,255,255,0.55)">
+    <path d="M 0 0 L 28 28 L 0 56 L 0 44 L 16 28 L 0 12 Z"/>
+    <path d="M 48 0 L 76 28 L 48 56 L 48 44 L 64 28 L 48 12 Z"/>
+    <path d="M 96 0 L 124 28 L 96 56 L 96 44 L 112 28 L 96 12 Z"/>
+    <path d="M 144 0 L 172 28 L 144 56 L 144 44 L 160 28 L 144 12 Z"/>
+    <path d="M 192 0 L 220 28 L 192 56 L 192 44 L 208 28 L 192 12 Z"/>
+    <path d="M 240 0 L 268 28 L 240 56 L 240 44 L 256 28 L 240 12 Z"/>
+  </g>
+</svg>

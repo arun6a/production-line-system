@@ -98,6 +98,8 @@ function doPost(e) {
   switch (action) {
     case 'logwiring':
       return logWiringScan(bodyData);
+    case 'deletewiring':
+      return deleteWiring(bodyData);
     case 'logassembly':
       return logAssemblyScan(bodyData);
     case 'logdispatch':
@@ -428,6 +430,80 @@ function logWiringScan(data) {
 
     lock.releaseLock();
     return textResponse('Success');
+  } catch (err) {
+    lock.releaseLock();
+    return textResponse('Error: ' + err.toString());
+  }
+}
+
+// ==================== DELETE WIRING RECORD ====================
+
+/**
+ * deleteWiring() — POST endpoint (no-cors)
+ * Body: { serial, machineType, date }
+ * Finds the row in WiringLog where the serial appears in the machine column,
+ * deletes that row, and reverses the stock count (+1).
+ *
+ * Called by the scanner app's long-press delete feature on the history page.
+ * Frontend fires this with mode:'no-cors' (fire-and-forget).
+ * After deletion, the frontend re-syncs the CSV to confirm.
+ */
+function deleteWiring(data) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    if (!data.serial || !data.machineType) {
+      lock.releaseLock();
+      return textResponse('Error: Missing serial or machineType');
+    }
+
+    const serial = data.serial.toString().trim().toUpperCase();
+    const machineType = data.machineType.toString().trim();
+
+    const sheet = getSheet('wiring');
+    if (!sheet) {
+      lock.releaseLock();
+      return textResponse('Error: Wiring sheet not found');
+    }
+
+    // Find the machine column by header name (dynamic, uses findColumnByHeader)
+    const machineCol = findColumnByHeader(sheet, machineType);
+    if (machineCol === -1) {
+      lock.releaseLock();
+      return textResponse('Error: Machine column not found: ' + machineType);
+    }
+
+    // Search for the serial in the machine column (case-insensitive)
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) {
+      lock.releaseLock();
+      return textResponse('Error: No data rows in sheet');
+    }
+
+    const colValues = sheet.getRange(2, machineCol, lastRow - 1, 1).getValues();
+    let rowToDelete = -1;
+    for (let j = 0; j < colValues.length; j++) {
+      if (colValues[j][0] && colValues[j][0].toString().trim().toUpperCase() === serial) {
+        rowToDelete = j + 2; // +2: data starts at row 2, j is 0-indexed
+        break;
+      }
+    }
+
+    if (rowToDelete === -1) {
+      lock.releaseLock();
+      return textResponse('Error: Serial not found in ' + machineType + ' column');
+    }
+
+    // Delete the row
+    sheet.deleteRow(rowToDelete);
+
+    // Reverse the stock count (add 1 back — undoes the -1 from logWiringScan)
+    const prefix = getMaterialTypeFromSerial(serial) || 'MS';
+    const fullMachineName = prefix + ' ' + machineType;
+    updateStockInternal(fullMachineName, 'wiring', 1);
+
+    lock.releaseLock();
+    return textResponse('Success: deleted row ' + rowToDelete);
   } catch (err) {
     lock.releaseLock();
     return textResponse('Error: ' + err.toString());

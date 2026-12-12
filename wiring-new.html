@@ -385,7 +385,17 @@
     </div>
   </div>
 
-
+  <!-- Delete Confirmation Modal -->
+  <div id="wr-delete-modal" style="position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:99998;display:none;align-items:flex-end;justify-content:center;">
+    <div style="background:#ffffff;width:100%;max-width:420px;border-radius:16px 16px 0 0;padding:1.2rem;padding-bottom:max(1.2rem,env(safe-area-inset-bottom));animation:slideUp 0.25s ease;">
+      <div style="font-size:1.1rem;font-weight:700;color:#1c1c1e;margin-bottom:0.5rem;text-align:center;">🗑️ Delete Record?</div>
+      <div id="wr-delete-info" style="font-size:0.85rem;color:#6c6c70;text-align:center;padding:0.5rem 0 1rem;line-height:1.5;"></div>
+      <div style="display:flex;gap:0.5rem;">
+        <button onclick="wrCloseDelete()" style="flex:1;background:#f2f2f7;color:#3c3c43;border:none;border-radius:8px;padding:0.7rem;font-size:0.85rem;font-weight:600;cursor:pointer;">Cancel</button>
+        <button onclick="wrConfirmDelete()" id="wr-delete-btn" style="flex:1;background:#ef4444;color:white;border:none;border-radius:8px;padding:0.7rem;font-size:0.85rem;font-weight:700;cursor:pointer;">🗑️ Delete</button>
+      </div>
+    </div>
+  </div>
 
   <script>
   // ── CONFIG ────────────────────────────────────────────────────────────────
@@ -1678,10 +1688,92 @@ function isKnownSerial(serial) {
         const prefix=getMaterialTypeFromSerial(i.serial) || 'MS';
         const fullName=`${prefix} ${i.type}`;
         const color=getMachineColor(fullName);
-        html+=`<div class="wr-hist-item"><span style="font-weight:600;"><span class="wr-hist-dot" style="background:${i.status==='pending'?'#f97316':'#22c55e'}"></span><span style="display:inline-block;padding:2px 8px;border-radius:6px;background:${color};color:white;font-size:10px;font-weight:700;margin-right:6px;">${fullName}</span>${i.serial.substring(0,14)}${i.worker ? '<span style="display:inline-block;padding:2px 6px;border-radius:4px;background:rgba(175,82,222,0.15);color:#af52de;font-size:9px;font-weight:700;margin-left:4px;">' + i.worker + '</span>' : ''}</span><span style="color:#8e8e93;font-size:12px">${i.status==='pending'?'⏳':''}</span></div>`;
+        html+=`<div class="wr-hist-item" data-serial="${i.serial}" data-type="${i.type}" data-date="${i.date||''}" data-status="${i.status||'synced'}" data-worker="${i.worker||''}"><span style="font-weight:600;"><span class="wr-hist-dot" style="background:${i.status==='pending'?'#f97316':'#22c55e'}"></span><span style="display:inline-block;padding:2px 8px;border-radius:6px;background:${color};color:white;font-size:10px;font-weight:700;margin-right:6px;">${fullName}</span>${i.serial.substring(0,14)}${i.worker ? '<span style="display:inline-block;padding:2px 6px;border-radius:4px;background:rgba(175,82,222,0.15);color:#af52de;font-size:9px;font-weight:700;margin-left:4px;">' + i.worker + '</span>' : ''}</span><span style="color:#8e8e93;font-size:12px">${i.status==='pending'?'⏳':''}</span></div>`;
       });
     });
     target.innerHTML=html||'<div style="text-align:center;padding:30px;color:#8e8e93;">No history yet</div>';
+    // Long-press delete listeners
+    target.querySelectorAll('.wr-hist-item').forEach(function(item) {
+      var pressTimer=null, started=false;
+      item.addEventListener('touchstart', function() {
+        started=true;
+        pressTimer=setTimeout(function() {
+          if(!started) return;
+          wrShowDeleteConfirm(item.dataset.serial, item.dataset.type, item.dataset.date, item.dataset.status, item.dataset.worker);
+          if(navigator.vibrate) navigator.vibrate(50);
+          started=false;
+        }, 600);
+      }, {passive:true});
+      item.addEventListener('touchend', function() { started=false; clearTimeout(pressTimer); });
+      item.addEventListener('touchmove', function() { started=false; clearTimeout(pressTimer); });
+      item.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        wrShowDeleteConfirm(item.dataset.serial, item.dataset.type, item.dataset.date, item.dataset.status, item.dataset.worker);
+      });
+    });
+  }
+
+  // === DELETE RECORD (long-press) ===
+  let wrDeleteTarget = null;
+
+  function wrShowDeleteConfirm(serial, type, date, status, worker) {
+    wrDeleteTarget = {serial:serial, type:type, date:date, status:status||'synced', worker:worker||''};
+    var info = document.getElementById('wr-delete-info');
+    var prefix = (typeof getMaterialTypeFromSerial==='function') ? (getMaterialTypeFromSerial(serial)||'MS') : 'MS';
+    info.innerHTML = '<strong style="color:#1c1c1e;font-size:0.9rem;">'+serial+'</strong><br>'+
+      '<span style="display:inline-block;padding:2px 8px;border-radius:6px;background:#f97316;color:white;font-size:0.7rem;font-weight:700;">'+prefix+' '+type+'</span>'+
+      (date?' · '+date:'')+(worker?' · 👤 '+worker:'')+
+      (status==='pending'?'<br><small style="color:#f97316;font-weight:700;">⚠️ Pending (offline) — deletes locally only</small>':'');
+    document.getElementById('wr-delete-modal').style.display='flex';
+  }
+
+  function wrCloseDelete() {
+    document.getElementById('wr-delete-modal').style.display='none';
+    wrDeleteTarget = null;
+  }
+
+  async function wrConfirmDelete() {
+    if(!wrDeleteTarget) return;
+    var t = wrDeleteTarget;
+    var btn = document.getElementById('wr-delete-btn');
+    if(btn) { btn.textContent='⏳ Deleting...'; btn.disabled=true; }
+
+    // 1. Remove from local history
+    var history = JSON.parse(localStorage.getItem(WR_LS_HIST)||'[]');
+    var idx = history.findIndex(function(x) {
+      return x.serial===t.serial && x.type===t.type && (x.date||'')===(t.date||'');
+    });
+    if(idx!==-1) { history.splice(idx,1); localStorage.setItem(WR_LS_HIST, JSON.stringify(history)); }
+
+    // 2. Remove from pending queue if pending
+    if(t.status==='pending') {
+      var pIdx = wrPendingQueue.findIndex(function(x) { return x.serial===t.serial && x.machineType===t.type; });
+      if(pIdx!==-1) { wrPendingQueue.splice(pIdx,1); localStorage.setItem('wiring_pending', JSON.stringify(wrPendingQueue)); }
+    } else {
+      // 3. Send delete request to backend
+      try {
+        var deleteUrl = WIRING_SCRIPT_URL.replace('action=logWiring', 'action=deleteWiring');
+        await fetch(deleteUrl, {method:'POST', mode:'no-cors', body:JSON.stringify({serial:t.serial, machineType:t.type, date:t.date})});
+      } catch(e) { console.warn('Delete request failed:', e); }
+    }
+
+    // 4. Remove from worker scans if present
+    if(typeof window._workerScans!=='undefined' && window._workerScans) {
+      var wsIdx = window._workerScans.findIndex(function(s) { return s.serial===t.serial && s.machine===t.type; });
+      if(wsIdx!==-1) window._workerScans.splice(wsIdx,1);
+    }
+
+    // 5. Close modal + re-render + update state
+    wrCloseDelete();
+    wrRenderHistory();
+    if(typeof wrUpdateGoal==='function') wrUpdateGoal();
+    if(typeof wrUpdatePendingUI==='function') wrUpdatePendingUI();
+    if(typeof wrCheckDup==='function') wrCheckDup();
+    showToast('🗑️ Deleted — serial '+t.serial.substring(0,10)+' can be rescanned');
+    if(navigator.vibrate) navigator.vibrate([100,50,100]);
+
+    // 6. Re-sync to confirm deletion
+    if(typeof wrRunSync==='function') setTimeout(function(){ wrRunSync(); }, 1500);
   }
 
   function wrToggleHistory() { document.getElementById('wr-history-modal').classList.toggle('open'); wrUpdateGoal(); wrRenderHistory(); }
